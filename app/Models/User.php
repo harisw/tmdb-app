@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Models\Scopes\AvoidedKeywordScope;
+use App\Notifications\QueuedResetPassword;
 use App\Notifications\QueuedVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -138,6 +139,14 @@ class User extends Authenticatable implements MustVerifyEmail
         RateLimiter::hit($this->verificationEmailThrottleKey(), self::VERIFICATION_EMAIL_COOLDOWN_SECONDS);
 
         $this->notify(new QueuedVerifyEmail);
+    }
+
+    /**
+     * @param  string  $token
+     */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new QueuedResetPassword($token));
     }
 
     public function verificationEmailAvailableIn(): int

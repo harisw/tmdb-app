@@ -83,7 +83,7 @@ The least obvious subsystem, spread across jobs, services and pipelines:
 
 Nothing runs on title creation: credits arrive later, so `EnrichTitleEmbeddingsBatchJob` (scheduled, picks unembedded titles that have credits) runs step 1 only. `MaterializeTitleSimilaritiesBatchJob` runs step 2 hourly for titles never materialized or materialized over a week ago (oldest first), which both picks up new embeddings and lets older titles gain newer neighbours. Both are gated by the `KnowledgeGraphEnrichment` flag. Results surface at `/title/{title}/similar` and in the force-directed graph (`Pages/TitleGraph.vue` + `Composables/useForceGraph.js`, d3-force).
 
-**`composer run dev` only listens on the default queue.** Anything dispatched `onQueue('embeddings')` or `onQueue('enrichment')` sits unprocessed. Run `php artisan horizon`, or `php artisan queue:work --queue=embeddings,enrichment`, when working on ingestion or similarity. `config/horizon.php` defines a supervisor per queue.
+**`composer run dev` only listens on the `auth-mail` and `default` queues.** Anything dispatched `onQueue('embeddings')` or `onQueue('enrichment')` sits unprocessed. Run `php artisan horizon`, or `php artisan queue:work --queue=embeddings,enrichment`, when working on ingestion or similarity. `config/horizon.php` defines a supervisor per queue.
 
 ### Search
 

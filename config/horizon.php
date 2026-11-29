@@ -98,6 +98,7 @@ return [
 
     'waits' => [
         'redis:default' => 60,
+        'redis:auth-mail' => 30,
     ],
 
     /*
@@ -245,6 +246,17 @@ return [
                 'maxTime' => 1800,
                 'timeout' => 330,
             ],
+            'supervisor-auth-mail' => [
+                'connection' => 'redis',
+                'queue' => ['auth-mail'],
+                'balance' => false,
+                'minProcesses' => 1,
+                'maxProcesses' => 1,
+                'tries' => 3,
+                'memory' => 96,
+                'maxTime' => 3600,
+                'timeout' => 60,
+            ],
         ],
 
         'local' => [
@@ -269,6 +281,14 @@ return [
                 'balance' => 'simple',
                 'processes' => 2, // 2 concurrent = ~200 embeddings/min (within rate limits)
                 'tries' => 3,
+            ],
+            'supervisor-auth-mail' => [
+                'connection' => 'redis',
+                'queue' => ['auth-mail'],
+                'balance' => false,
+                'processes' => 1,
+                'tries' => 3,
+                'timeout' => 60,
             ],
         ],
     ],

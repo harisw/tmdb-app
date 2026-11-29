@@ -8,7 +8,9 @@ use App\Notifications\QueuedVerifyEmail;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
@@ -86,6 +88,36 @@ class RegisterControllerTest extends TestCase
         $this->assertAuthenticatedAs($user);
         Notification::assertSentTo($user, QueuedVerifyEmail::class);
         $this->assertInstanceOf(ShouldQueue::class, new QueuedVerifyEmail);
+    }
+
+    public function test_the_verification_email_goes_on_its_own_queue(): void
+    {
+        Queue::fake();
+        $country = Country::factory()->create();
+
+        $this->post('/register', [
+            'email' => 'new@example.com',
+            'password' => 'a-long-enough-password',
+            'password_confirmation' => 'a-long-enough-password',
+            'country' => $country->iso2,
+        ]);
+
+        Queue::assertPushedOn(
+            QueuedVerifyEmail::QUEUE,
+            SendQueuedNotifications::class,
+            fn (SendQueuedNotifications $job): bool => $job->notification instanceof QueuedVerifyEmail,
+        );
+    }
+
+    public function test_production_runs_exactly_one_worker_for_the_verification_queue(): void
+    {
+        $supervisors = collect(config('horizon.environments.production'))
+            ->filter(fn (array $supervisor): bool => in_array(QueuedVerifyEmail::QUEUE, (array) $supervisor['queue'], true));
+
+        $this->assertCount(1, $supervisors);
+        $this->assertSame([QueuedVerifyEmail::QUEUE], (array) $supervisors->first()['queue']);
+        $this->assertSame(1, $supervisors->first()['minProcesses']);
+        $this->assertSame(1, $supervisors->first()['maxProcesses']);
     }
 
     public function test_the_queued_verification_email_uses_the_chill_template(): void

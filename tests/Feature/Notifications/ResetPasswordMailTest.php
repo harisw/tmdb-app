@@ -3,7 +3,7 @@
 namespace Tests\Feature\Notifications;
 
 use App\Models\User;
-use Illuminate\Auth\Notifications\ResetPassword;
+use App\Notifications\QueuedResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Notification;
@@ -52,7 +52,7 @@ class ResetPasswordMailTest extends TestCase
         $this->withHeader('Host', 'attacker.example')
             ->post('http://attacker.example/forgot-password', ['email' => $user->email]);
 
-        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use ($user) {
+        Notification::assertSentTo($user, QueuedResetPassword::class, function (QueuedResetPassword $notification) use ($user) {
             $url = $notification->toMail($user)->viewData['url'];
 
             return str_starts_with($url, 'https://chill.test/reset-password/');
@@ -61,6 +61,6 @@ class ResetPasswordMailTest extends TestCase
 
     private function mailFor(User $user, string $token): MailMessage
     {
-        return (new ResetPassword($token))->toMail($user);
+        return (new QueuedResetPassword($token))->toMail($user);
     }
 }
