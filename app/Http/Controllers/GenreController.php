@@ -56,7 +56,7 @@ class GenreController extends Controller
 
     /**
      * @param  Collection<int, Genre>  $genres
-     * @return Collection<int, Collection<int, Title>>
+     * @return Collection<int|string, Collection<int, Title>>
      */
     private function mostPopularTitlesPerGenre(Collection $genres): Collection
     {
@@ -64,6 +64,7 @@ class GenreController extends Controller
             ->sorted(TitleSort::POPULAR)
             ->with(Title::cardRelations())
             ->get()
+            ->toBase()
             ->groupBy('genre_id');
     }
 }
