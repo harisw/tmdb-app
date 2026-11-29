@@ -39,7 +39,10 @@ composer run test                                     # config:clear, then full 
 php artisan test --compact tests/Feature/Some/File.php # single file
 php artisan test --compact --filter=testName          # single test
 vendor/bin/pint --dirty                               # format changed PHP
+composer analyse                                      # PHPStan (level 6); run before pushing
 ```
+
+CI's `test` job runs `composer analyse` before the test suite, so a PHPStan error fails the PR without any test running.
 
 Project Artisan commands: `titles:refresh-searchable`, `admin:grant {username}`, `admin:revoke {username}`, `run:job`.
 
