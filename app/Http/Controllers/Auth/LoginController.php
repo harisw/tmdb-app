@@ -24,10 +24,10 @@ class LoginController extends Controller
         $request->session()->regenerate();
 
         if (! $request->user()->hasVerifiedEmail()) {
-            return redirect()->route('verification.notice');
+            return redirect()->intended(route('verification.notice'));
         }
 
-        return redirect()->intended('/');
+        return redirect()->intended($this->pageSignedInFrom($request));
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -38,5 +38,14 @@ class LoginController extends Controller
         $request->session()->regenerateToken();
 
         return redirect('/');
+    }
+
+    private function pageSignedInFrom(Request $request): string
+    {
+        $previous = url()->previous('/');
+        $isOwnPage = str_starts_with($previous, $request->getSchemeAndHttpHost().'/');
+        $isAuthPage = in_array(parse_url($previous, PHP_URL_PATH), ['/login', '/register'], true);
+
+        return $isOwnPage && ! $isAuthPage ? $previous : '/';
     }
 }

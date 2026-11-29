@@ -3,13 +3,15 @@
 namespace Tests\Feature\Http\Controllers\Auth;
 
 use App\Models\User;
+use App\Notifications\QueuedResetPassword;
 use Illuminate\Auth\Events\PasswordReset;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class PasswordResetControllerTest extends TestCase
@@ -27,7 +29,21 @@ class PasswordResetControllerTest extends TestCase
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
-        Notification::assertSentTo($user, ResetPassword::class);
+        Notification::assertSentTo($user, QueuedResetPassword::class);
+    }
+
+    public function test_reset_link_goes_on_the_auth_mail_queue(): void
+    {
+        Queue::fake();
+        $user = User::factory()->create();
+
+        $this->post(route('password.email'), ['email' => $user->email]);
+
+        Queue::assertPushedOn(
+            QueuedResetPassword::QUEUE,
+            SendQueuedNotifications::class,
+            fn (SendQueuedNotifications $job): bool => $job->notification instanceof QueuedResetPassword,
+        );
     }
 
     public function test_unknown_email_is_told_no_account_exists(): void
@@ -49,7 +65,7 @@ class PasswordResetControllerTest extends TestCase
         $this->post(route('password.email'), ['email' => $user->email])
             ->assertSessionHasErrors(['email' => 'We just sent a link to this email. Give it a minute before asking again.']);
 
-        Notification::assertSentToTimes($user, ResetPassword::class, 1);
+        Notification::assertSentToTimes($user, QueuedResetPassword::class, 1);
     }
 
     public function test_an_unexpected_broker_status_fails_loudly(): void

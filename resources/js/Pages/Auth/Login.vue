@@ -86,7 +86,7 @@ const submit = () => {
                     :disabled="form.processing"
                     :class="button({ intent: 'primary', size: 'md', class: 'w-full' })"
                 >
-                    Sign in
+                    {{ form.processing ? 'Signing in…' : 'Sign in' }}
                 </button>
 
                 <div class="flex items-center gap-3">
