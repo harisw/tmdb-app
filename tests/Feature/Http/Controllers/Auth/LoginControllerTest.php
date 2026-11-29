@@ -4,6 +4,7 @@ namespace Tests\Feature\Http\Controllers\Auth;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class LoginControllerTest extends TestCase
@@ -81,5 +82,55 @@ class LoginControllerTest extends TestCase
             ->assertRedirect(route('verification.notice'));
 
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_signing_in_from_a_page_returns_to_that_page(): void
+    {
+        $user = User::factory()->create();
+
+        $this->from('/genre/drama')
+            ->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect(url('/genre/drama'));
+    }
+
+    public function test_signing_in_from_the_login_page_lands_on_home(): void
+    {
+        $user = User::factory()->create();
+
+        $this->from('/login')
+            ->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect('/');
+    }
+
+    public function test_signing_in_never_returns_to_another_site(): void
+    {
+        $user = User::factory()->create();
+
+        $this->from('https://elsewhere.example/genre/drama')
+            ->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect('/');
+    }
+
+    public function test_the_page_that_asked_for_sign_in_wins_over_the_referring_page(): void
+    {
+        $user = User::factory()->create();
+        $this->get('/settings')->assertRedirect(route('login'));
+
+        $this->from('/genre/drama')
+            ->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect(url('/settings'));
+    }
+
+    public function test_unverified_user_opening_the_emailed_link_signed_out_is_returned_to_it_after_signing_in(): void
+    {
+        $user = User::factory()->unverified()->create();
+        $link = URL::temporarySignedRoute('verification.verify', now()->addHour(), [
+            'id' => $user->id,
+            'hash' => sha1($user->email),
+        ]);
+        $this->get($link)->assertRedirect(route('login'));
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect($link);
     }
 }

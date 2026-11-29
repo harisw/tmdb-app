@@ -1,4 +1,6 @@
 <script setup>
+import { watch } from 'vue'
+import { usePage } from '@inertiajs/vue3'
 import { storeToRefs } from 'pinia'
 import AmbientBackground from '../Components/AmbientBackground.vue'
 import MobileSidebar from '../Components/MobileSidebar.vue'
@@ -11,6 +13,15 @@ import { useUiStore } from '../stores/ui.js'
 // through the ui store. Navbar just calls ui.openAuthModal().
 const ui = useUiStore()
 const { authModalOpen, authModalTab } = storeToRefs(ui)
+const page = usePage()
+
+watch(
+    () => page.props.auth.user,
+    (user) => {
+        if (user) ui.closeAuthModal()
+    },
+    { immediate: true }
+)
 </script>
 
 <template>

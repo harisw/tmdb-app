@@ -37,12 +37,21 @@ class RegisterController extends Controller
 
         Auth::login($user);
 
-        return redirect('/');
+        return redirect()->route('verification.notice');
     }
 
-    public function verifyNotice(): Response
+    public function verifyNotice(Request $request): Response|RedirectResponse
     {
-        return Inertia::render('Auth/VerifyEmail');
+        $user = $request->user();
+
+        if ($user->hasVerifiedEmail()) {
+            return redirect('/');
+        }
+
+        return Inertia::render('Auth/VerifyEmail', [
+            'email' => $user->email,
+            'resendAvailableIn' => $user->verificationEmailAvailableIn(),
+        ]);
     }
 
     public function verifyEmail(EmailVerificationRequest $request): RedirectResponse
@@ -54,7 +63,19 @@ class RegisterController extends Controller
 
     public function resendVerification(Request $request): RedirectResponse
     {
-        $request->user()->sendEmailVerificationNotification();
+        $user = $request->user();
+
+        if ($user->hasVerifiedEmail()) {
+            return redirect('/');
+        }
+
+        if ($user->verificationEmailAvailableIn() > 0) {
+            return back()->withErrors([
+                'email' => 'We just sent a link to this email. Give it a minute before asking again.',
+            ]);
+        }
+
+        $user->sendEmailVerificationNotification();
 
         return back()->with('message', 'Verification link sent!');
     }

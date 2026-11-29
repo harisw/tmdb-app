@@ -87,7 +87,7 @@ const submit = () => {
                     :disabled="form.processing"
                     :class="button({ intent: 'primary', size: 'md', class: 'w-full' })"
                 >
-                    Register
+                    {{ form.processing ? 'Creating account…' : 'Register' }}
                 </button>
 
                 <p class="text-center text-sm text-white/50">

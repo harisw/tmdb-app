@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Models\Scopes\AvoidedKeywordScope;
+use App\Notifications\QueuedVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -18,6 +19,7 @@ use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\DatabaseNotificationCollection;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\RateLimiter;
 use Spatie\SchemalessAttributes\Casts\SchemalessAttributes;
 
 /**
@@ -81,6 +83,8 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public const VERIFICATION_EMAIL_COOLDOWN_SECONDS = 60;
+
     public const MAX_AVOIDED_KEYWORDS = 50;
 
     /**
@@ -127,6 +131,25 @@ class User extends Authenticatable implements MustVerifyEmail
             'is_admin' => 'boolean',
             'extra_attributes' => SchemalessAttributes::class,
         ];
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        RateLimiter::hit($this->verificationEmailThrottleKey(), self::VERIFICATION_EMAIL_COOLDOWN_SECONDS);
+
+        $this->notify(new QueuedVerifyEmail);
+    }
+
+    public function verificationEmailAvailableIn(): int
+    {
+        $key = $this->verificationEmailThrottleKey();
+
+        return RateLimiter::tooManyAttempts($key, 1) ? RateLimiter::availableIn($key) : 0;
+    }
+
+    private function verificationEmailThrottleKey(): string
+    {
+        return 'verification-email:'.$this->id;
     }
 
     /**
