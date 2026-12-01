@@ -44,6 +44,7 @@ jobs:
                       "## Summary" (2-3 sentences: what changes and, where the commit messages say so, why),
                       "### Changes" (bullets grouped by backend, frontend, CI, infra; cover every group of changed files),
                       "### Rollout" (migrations, new queues, feature flags, env keys, scheduled jobs).
+                      Refer to files by file name only (`GenreController.php`, not `app/Http/Controllers/GenreController.php`).
                       Take motivation only from the commit messages; never invent it. No preamble.
               run: |
                   if [ -z "$GROQ_API_KEY" ]; then
