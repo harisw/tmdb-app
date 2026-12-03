@@ -161,13 +161,11 @@ class Title extends Model
      */
     public function scopeSorted(Builder $query, TitleSort $sort): Builder
     {
-        $ordered = match ($sort) {
-            TitleSort::POPULAR => $query->orderByDesc('titles.popularity'),
-            TitleSort::NEWEST => $query->whereNotNull('titles.release_date')->orderByDesc('titles.release_date'),
-            TitleSort::RECENTLY_ADDED => $query->orderByDesc('titles.created_at'),
-        };
+        if ($sort === TitleSort::NEWEST) {
+            $query->whereNotNull($sort->column());
+        }
 
-        return $ordered->orderBy('titles.id');
+        return $query->orderByDesc($sort->column())->orderBy('titles.id');
     }
 
     /**
@@ -181,7 +179,7 @@ class Title extends Model
         return $query->withoutGlobalScopes()
             ->from('genres')
             ->joinLateral($row
-                ->select('titles.*', 'genre_title.genre_id')
+                ->addSelect('genre_title.genre_id')
                 ->join('genre_title', 'genre_title.title_id', '=', 'titles.id')
                 ->whereColumn('genre_title.genre_id', 'genres.id'), 'titles')
             ->whereIn('genres.id', $genreIds)
@@ -199,7 +197,6 @@ class Title extends Model
         return $query->withoutGlobalScopes()
             ->from('providers')
             ->joinLateral($row
-                ->select('titles.*')
                 ->selectRaw('providers.id as provider_id')
                 ->whereIn('titles.id', TitleProvider::select('title_id')->whereColumn('title_providers.provider_id', 'providers.id')), 'titles')
             ->whereIn('providers.id', $providerIds)
