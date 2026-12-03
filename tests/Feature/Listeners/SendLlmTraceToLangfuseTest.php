@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Listeners;
 
+use App\Data\DTOs\Llm\LlmAttempt;
 use App\Events\LlmOperationCompleted;
 use App\Listeners\SendLlmTraceToLangfuse;
-use App\Services\Llm\LlmAttempt;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Event;

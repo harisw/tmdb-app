@@ -4,7 +4,6 @@ namespace App\Http\Resources;
 
 use App\Domain\Enums\TitleType;
 use App\Models\Title;
-use App\Services\Catalog\DateTimeHelper;
 use App\Services\Catalog\TmdbImage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -41,8 +40,13 @@ class TitleResource extends JsonResource
 
     private function formattedRuntime(): ?string
     {
-        return $this->type === TitleType::MOVIE && $this->runtime
-            ? DateTimeHelper::minutesToHours($this->runtime)
-            : null;
+        if ($this->type !== TitleType::MOVIE || ! $this->runtime) {
+            return null;
+        }
+
+        $hours = intdiv($this->runtime, 60);
+        $minutes = $this->runtime % 60;
+
+        return ($hours > 0 ? "{$hours}h" : '').($minutes > 0 || $hours === 0 ? "{$minutes}m" : '');
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Services\Search;
 
+use App\Data\DTOs\Search\HypotheticalDocument;
 use App\Services\Llm\LlmGateway;
 use Illuminate\Support\Facades\Cache;
 

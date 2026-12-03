@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Database;
+namespace App\Data\DTOs\Database;
 
 /**
  * @phpstan-type Metrics array{queries: int, rows_written: int, hot_updates: int, wal_bytes: int, wal_bytes_per_row: float|null, duration_ms: float, db_time_ms: float, db_time_ms_per_row: float|null}

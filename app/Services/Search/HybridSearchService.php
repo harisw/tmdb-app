@@ -2,6 +2,7 @@
 
 namespace App\Services\Search;
 
+use App\Data\DTOs\Search\LexicalMatches;
 use App\Domain\Enums\FusionMethod;
 use App\Models\Title;
 use App\Models\TitleSearchEmbedding;

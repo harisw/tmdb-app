@@ -2,7 +2,7 @@
 
 namespace App\Events;
 
-use App\Services\Llm\LlmAttempt;
+use App\Data\DTOs\Llm\LlmAttempt;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Events\Dispatchable;
 

@@ -3,8 +3,8 @@
 namespace Tests\Feature\Service\Llm;
 
 use App\Events\LlmOperationCompleted;
+use App\Exceptions\LlmUnavailableException;
 use App\Services\Llm\LlmGateway;
-use App\Services\Llm\LlmUnavailableException;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;

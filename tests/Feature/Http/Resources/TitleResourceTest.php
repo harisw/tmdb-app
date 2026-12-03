@@ -53,6 +53,8 @@ class TitleResourceTest extends TestCase
 
         $this->assertSame('2h16m', TitleResource::make($movie)->resolve()['runtime']);
         $this->assertNull(TitleResource::make($show)->resolve()['runtime']);
+        $this->assertSame('2h', TitleResource::make(Title::factory()->make(['type' => TitleType::MOVIE, 'runtime' => 120]))->resolve()['runtime']);
+        $this->assertSame('45m', TitleResource::make(Title::factory()->make(['type' => TitleType::MOVIE, 'runtime' => 45]))->resolve()['runtime']);
     }
 
     public function test_it_builds_tmdb_image_urls_and_falls_back_to_placeholders(): void

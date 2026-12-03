@@ -11,8 +11,6 @@ use Illuminate\Support\Str;
 
 class UserService
 {
-    public function __construct(private GenerateUsername $usernameGenerator) {}
-
     public function create(RegisterUserData $data): User
     {
         return User::create([
@@ -103,9 +101,17 @@ class UserService
         $reserved = array_filter([config('app.admin_username')]);
 
         do {
-            $newUsername = ($this->usernameGenerator)();
+            $newUsername = $this->randomUsername();
         } while (in_array($newUsername, $reserved, true) || User::where('username', $newUsername)->exists());
 
         return $newUsername;
+    }
+
+    private function randomUsername(): string
+    {
+        $adjectives = config('usernames.adjectives');
+        $characters = config('usernames.characters');
+
+        return $adjectives[array_rand($adjectives)].$characters[array_rand($characters)].random_int(10, 100);
     }
 }

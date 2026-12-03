@@ -2,13 +2,13 @@
 
 namespace App\Console\Commands;
 
+use App\Data\DTOs\Search\HypotheticalDocument;
+use App\Data\DTOs\Search\LexicalMatches;
 use App\Models\Title;
 use App\Models\TitleSearchEmbedding;
 use App\Services\Llm\OpenAIEmbeddingService;
 use App\Services\Search\HybridSearchService;
-use App\Services\Search\HypotheticalDocument;
 use App\Services\Search\HypotheticalDocumentGenerator;
-use App\Services\Search\LexicalMatches;
 use App\Services\Search\SearchDocumentBuilder;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;

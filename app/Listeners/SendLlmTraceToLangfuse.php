@@ -2,8 +2,8 @@
 
 namespace App\Listeners;
 
+use App\Data\DTOs\Llm\LlmAttempt;
 use App\Events\LlmOperationCompleted;
-use App\Services\Llm\LlmAttempt;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Http;

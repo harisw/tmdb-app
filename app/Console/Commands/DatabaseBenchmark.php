@@ -2,11 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Data\DTOs\Database\BenchmarkComparison;
 use App\Domain\Enums\TitleType;
 use App\Jobs\GenerateSearchEmbeddingsChunkJob;
 use App\Jobs\Middleware\MeasureDatabaseCost;
 use App\Jobs\SyncTitlePopularityJob;
-use App\Services\Database\BenchmarkComparison;
 use App\Services\Search\SearchDocumentBuilder;
 use Closure;
 use Illuminate\Console\Attributes\Description;

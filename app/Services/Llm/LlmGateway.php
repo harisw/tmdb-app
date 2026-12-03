@@ -2,7 +2,9 @@
 
 namespace App\Services\Llm;
 
+use App\Data\DTOs\Llm\LlmAttempt;
 use App\Events\LlmOperationCompleted;
+use App\Exceptions\LlmUnavailableException;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
