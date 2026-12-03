@@ -1,6 +1,9 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useForm } from '@inertiajs/vue3'
+import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
+import { faBookmark, faEye, faHeart } from '@fortawesome/free-solid-svg-icons'
+import { POSTER_PLACEHOLDER, onPosterError } from '../../utils/img.js'
 import { useGeoLocation } from '../../Composables/useGeoLocation.js'
 import BaseModal from './BaseModal.vue'
 import CountrySelect from '../CountrySelect.vue'
@@ -9,8 +12,33 @@ import ForgotPasswordForm from '../ForgotPasswordForm.vue'
 const props = defineProps({
     show: { type: Boolean, required: true },
     initialTab: { type: String, default: 'login' },
+    prompt: { type: Object, default: null },
 })
 const emit = defineEmits(['close'])
+
+const PROMPTS = {
+    like: {
+        icon: faHeart,
+        heading: (name) => `Save ${name} to your likes`,
+        reason: 'Sign in, and every title you like moves your home page closer to your taste.',
+    },
+    watchlist: {
+        icon: faBookmark,
+        heading: (name) => `Add ${name} to your watchlist`,
+        reason: 'Sign in to keep a watchlist that’s there on every device you use.',
+    },
+    watched: {
+        icon: faEye,
+        heading: (name) => `Mark ${name} as watched`,
+        reason: 'Sign in to track what you’ve seen. Your home page stops suggesting titles you’ve watched.',
+    },
+}
+
+const pitch = computed(() => {
+    const copy = PROMPTS[props.prompt?.action]
+    return copy && props.prompt.name ? { ...copy, heading: copy.heading(props.prompt.name) } : null
+})
+const showsPitch = computed(() => pitch.value && activeTab.value !== 'forgot')
 
 const activeTab = ref(props.initialTab)
 
@@ -69,9 +97,42 @@ const submitRegister = () => {
 </script>
 
 <template>
-    <BaseModal :show="show" label="Account" @close="emit('close')">
+    <BaseModal
+        :show="show"
+        :label="showsPitch ? '' : 'Account'"
+        :labelledby="showsPitch ? 'auth-pitch-heading' : ''"
+        @close="emit('close')"
+    >
         <template #default>
             <div>
+                <div v-if="showsPitch" class="flex items-start gap-5 px-6 pt-7 pr-12">
+                    <div class="relative shrink-0">
+                        <img
+                            :src="prompt.poster || POSTER_PLACEHOLDER"
+                            alt=""
+                            width="64"
+                            height="96"
+                            class="h-24 w-16 rounded-md object-cover shadow-[0_10px_24px_-8px_rgb(0_0_0/0.8)] ring-1 ring-white/10"
+                            @error="onPosterError"
+                        />
+                        <span
+                            class="absolute -right-2.5 -bottom-2.5 grid size-8 place-items-center rounded-full bg-madder text-sm text-white ring-4 ring-licorice transition duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] delay-150 starting:scale-50 starting:opacity-0 motion-reduce:transition-none"
+                            aria-hidden="true"
+                        >
+                            <FontAwesomeIcon :icon="pitch.icon" />
+                        </span>
+                    </div>
+                    <div class="min-w-0 pt-1">
+                        <h2
+                            id="auth-pitch-heading"
+                            class="line-clamp-3 text-lg leading-snug font-semibold text-balance text-white"
+                        >
+                            {{ pitch.heading }}
+                        </h2>
+                        <p class="mt-2 text-sm leading-relaxed text-white/70">{{ pitch.reason }}</p>
+                    </div>
+                </div>
+
                 <ForgotPasswordForm
                     v-if="activeTab === 'forgot'"
                     class="px-6 py-6"

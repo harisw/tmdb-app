@@ -13,9 +13,11 @@ import { ref } from 'vue'
 export const useUiStore = defineStore('ui', () => {
     const authModalOpen = ref(false)
     const authModalTab = ref('login')
+    const authModalPrompt = ref(null)
 
-    function openAuthModal(tab = 'login') {
+    function openAuthModal(tab = 'login', prompt = null) {
         authModalTab.value = tab
+        authModalPrompt.value = prompt
         authModalOpen.value = true
     }
 
@@ -26,6 +28,7 @@ export const useUiStore = defineStore('ui', () => {
     return {
         authModalOpen,
         authModalTab,
+        authModalPrompt,
         openAuthModal,
         closeAuthModal,
     }

@@ -80,3 +80,21 @@ test('a member resets a forgotten password from the emailed link', async ({ page
     await expect(page).toHaveURL('/')
     await expect(page.getByRole('button', { name: 'Login', exact: true })).toBeHidden()
 })
+
+test('an unverified member who signs in is sent a fresh verification link', async ({ page, unverifiedUser }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Login', exact: true }).click()
+
+    const account = page.getByRole('dialog', { name: 'Account' })
+    await account.getByLabel('Email').fill(unverifiedUser.email)
+    await account.getByLabel('Password', { exact: true }).fill(unverifiedUser.password)
+    await account.getByLabel('Password', { exact: true }).press('Enter')
+
+    await expect(page).toHaveURL('/email/verify')
+    await expect(page.getByRole('heading', { name: 'Check your inbox' })).toBeVisible()
+    await expect(page.getByText(unverifiedUser.email)).toBeVisible()
+
+    await page.goto(await linkInLatestMail(unverifiedUser.email, '/email/verify/'))
+
+    await expect(page).toHaveURL('/onboarding')
+})

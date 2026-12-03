@@ -150,6 +150,13 @@ class User extends Authenticatable implements MustVerifyEmail
         $this->notify(new QueuedResetPassword($token));
     }
 
+    public function sendVerificationEmailUnlessRecent(): void
+    {
+        if ($this->verificationEmailAvailableIn() === 0) {
+            $this->sendEmailVerificationNotification();
+        }
+    }
+
     public function verificationEmailAvailableIn(): int
     {
         $key = $this->verificationEmailThrottleKey();

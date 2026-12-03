@@ -24,6 +24,8 @@ class LoginController extends Controller
         $request->session()->regenerate();
 
         if (! $request->user()->hasVerifiedEmail()) {
+            $request->user()->sendVerificationEmailUnlessRecent();
+
             return redirect()->intended(route('verification.notice'));
         }
 

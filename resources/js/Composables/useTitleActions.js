@@ -1,5 +1,5 @@
 import { computed, ref, toValue, watch } from 'vue'
-import { usePage } from '@inertiajs/vue3'
+import { router, usePage } from '@inertiajs/vue3'
 import { useUiStore } from '../stores/ui.js'
 import { recordTitleEvent } from '../utils/api.js'
 
@@ -10,7 +10,8 @@ const idleRate = () => ({ show: false, context: 'watched', eventType: null, patc
 export default function useTitleActions(src) {
     const page = usePage()
     const ui = useUiStore()
-    const isAuthenticated = computed(() => !!page.props.auth?.user)
+    const user = computed(() => page.props.auth?.user ?? null)
+    const isAuthenticated = computed(() => !!user.value)
     const actions = computed(() => page.props.enums.TitleAction)
 
     const title = computed(() => toValue(src))
@@ -36,9 +37,20 @@ export default function useTitleActions(src) {
         return n ? countFormat.format(n).toLowerCase() : null
     })
 
+    function askToSignIn(key) {
+        ui.openAuthModal('login', { action: key, name: title.value?.name, poster: title.value?.poster_path })
+    }
+
+    function askToVerify() {
+        router.visit('/email/verify')
+    }
+
     function trigger(key) {
         if (!isAuthenticated.value) {
-            return ui.openAuthModal('login')
+            return askToSignIn(key)
+        }
+        if (!user.value.email_verified) {
+            return askToVerify()
         }
         if (pending.value) {
             return
@@ -54,19 +66,19 @@ export default function useTitleActions(src) {
             rate.value = { show: true, context: key, eventType, patch, settled: false }
             return
         }
-        send(eventType, null, patch)
+        send(key, eventType, null, patch)
     }
 
     function resolveRating(value) {
         if (rate.value.settled) {
             return
         }
-        const { eventType, patch } = rate.value
+        const { context, eventType, patch } = rate.value
         rate.value = { ...rate.value, show: false, settled: true }
-        send(eventType, value, { ...patch, ...(value !== null ? { rate: value } : {}) })
+        send(context, eventType, value, { ...patch, ...(value !== null ? { rate: value } : {}) })
     }
 
-    async function send(type, value, optimistic) {
+    async function send(key, type, value, optimistic) {
         const target = title.value
         if (!target) {
             return
@@ -81,7 +93,9 @@ export default function useTitleActions(src) {
         } catch (e) {
             state.value = snapshot
             if (e.response?.status === 401) {
-                ui.openAuthModal('login')
+                askToSignIn(key)
+            } else if (e.response?.status === 403) {
+                askToVerify()
             }
         } finally {
             pending.value = false

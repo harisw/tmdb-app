@@ -35,6 +35,10 @@ export const test = base.extend({
         await use(await createUser())
     },
 
+    unverifiedUser: async ({}, use) => {
+        await use(await createUser({ verified: false }))
+    },
+
     signedIn: async ({ page, user }, use) => {
         await signIn(page, user)
         await use(user)

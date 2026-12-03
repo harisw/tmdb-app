@@ -1,4 +1,4 @@
-import { test, expect } from './support/fixtures.js'
+import { signIn, test, expect } from './support/fixtures.js'
 import { title } from './support/catalogue.js'
 
 const harbor = title('midnight-harbor')
@@ -44,4 +44,32 @@ test('avoiding a tag hides the titles carrying it', async ({ page, signedIn }) =
     await page.goto('/genre/drama')
     await expect(drama.getByRole('article').first()).toBeVisible()
     await expect(drama.getByRole('article', { name: harbor.name })).toHaveCount(0)
+})
+
+test('a guest who tries to like a title is asked to sign in for that title', async ({ page }) => {
+    await page.goto('/genre/drama')
+    const card = page.getByRole('article', { name: harbor.name })
+
+    await card.hover()
+    await card.getByRole('button', { name: 'Like', exact: true }).click()
+
+    const pitch = page.getByRole('dialog', { name: `Save ${harbor.name} to your likes` })
+    await expect(pitch).toContainText('every title you like moves your home page closer to your taste')
+    await expect(pitch.getByLabel('Email')).toBeVisible()
+    await expect(card.getByRole('button', { name: 'Like', exact: true })).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('an unverified member who tries to like a title is sent to verify their email', async ({
+    page,
+    unverifiedUser,
+}) => {
+    await signIn(page, unverifiedUser)
+    await page.goto('/genre/drama')
+    const card = page.getByRole('article', { name: harbor.name })
+
+    await card.hover()
+    await card.getByRole('button', { name: 'Like', exact: true }).click()
+
+    await expect(page).toHaveURL('/email/verify')
+    await expect(page.getByRole('heading', { name: 'Check your inbox' })).toBeVisible()
 })

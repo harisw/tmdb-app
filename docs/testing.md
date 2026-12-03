@@ -255,13 +255,13 @@ npx playwright show-report        # trace, screenshot and video of failures
 
 Layout:
 
-| Path                                | Holds                                                                                                     |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `tests/e2e/*.spec.js`               | Journeys, grouped by area (browse, search, account, library, discovery)                                   |
-| `tests/e2e/fixtures/catalogue.json` | The seeded catalogue; `E2eSeeder` writes it, the specs read it                                            |
-| `tests/e2e/support/fixtures.js`     | `test` with network isolation, the page-error guard, and the `user` / `signedIn` fixtures                 |
-| `tests/e2e/support/catalogue.js`    | Facts derived from the catalogue (titles in a genre, the newest title, tag count)                         |
-| `tests/e2e/support/mailbox.js`      | `linkInLatestMail(email, path)`: the link from the newest mail to that address in `storage/logs/mail.log` |
-| `tests/e2e/support/artisan.js`      | Runs Artisan with `APP_ENV=e2e`; `createUser()` wraps `E2eUserSeeder`                                     |
+| Path                                | Holds                                                                                                        |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `tests/e2e/*.spec.js`               | Journeys, grouped by area (browse, search, account, library, discovery)                                      |
+| `tests/e2e/fixtures/catalogue.json` | The seeded catalogue; `E2eSeeder` writes it, the specs read it                                               |
+| `tests/e2e/support/fixtures.js`     | `test` with network isolation, the page-error guard, and the `user` / `signedIn` / `unverifiedUser` fixtures |
+| `tests/e2e/support/catalogue.js`    | Facts derived from the catalogue (titles in a genre, the newest title, tag count)                            |
+| `tests/e2e/support/mailbox.js`      | `linkInLatestMail(email, path)`: the link from the newest mail to that address in `storage/logs/mail.log`    |
+| `tests/e2e/support/artisan.js`      | Runs Artisan with `APP_ENV=e2e`; `createUser()` wraps `E2eUserSeeder`                                        |
 
 In CI the `e2e` job builds the frontend, installs Chromium and runs the suite against a fresh pgvector container. It uploads `playwright-report/` and `test-results/` as an artifact; download it and run `npx playwright show-trace <trace.zip>` to replay a failure step by step.

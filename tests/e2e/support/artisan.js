@@ -11,12 +11,13 @@ export async function artisan(...args) {
     return stdout
 }
 
-export async function createUser() {
-    const output = await artisan('db:seed', '--class=E2eUserSeeder', '--force')
+export async function createUser({ verified = true } = {}) {
+    const seeder = verified ? 'E2eUserSeeder' : 'E2eUnverifiedUserSeeder'
+    const output = await artisan('db:seed', `--class=${seeder}`, '--force')
     const line = output.split('\n').find((text) => text.trim().startsWith('{'))
 
     if (!line) {
-        throw new Error(`E2eUserSeeder printed no credentials:\n${output}`)
+        throw new Error(`${seeder} printed no credentials:\n${output}`)
     }
 
     return JSON.parse(line)
