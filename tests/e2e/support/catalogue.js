@@ -28,5 +28,20 @@ export function similarTo(slug) {
     return catalogue.similarities[slug].map(title)
 }
 
+export function providersByTitleCount() {
+    const fillerProviders = Array.from({ length: catalogue.fillerProviders.count }, (_, index) => ({
+        name: `${catalogue.fillerProviders.name} ${String(index + 1).padStart(2, '0')}`,
+        titles: [fillers[index % fillers.length].name],
+    }))
+
+    return [...catalogue.providers, ...fillerProviders].sort(
+        (a, b) => b.titles.length - a.titles.length || a.name.localeCompare(b.name)
+    )
+}
+
+export function provider(slug) {
+    return catalogue.providers.find((entry) => entry.slug === slug)
+}
+
 export const fillerTitles = fillers
 export const tagCount = catalogue.keywords.length + catalogue.fillerKeywords.count

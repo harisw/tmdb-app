@@ -43,6 +43,7 @@ const canExpand = computed(() => !normalizedFilter.value && props.providers.leng
 
         <ul
             v-if="visible.length"
+            aria-label="Streaming services"
             class="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 2xl:gap-3"
         >
             <li v-for="provider in visible" :key="provider.id">

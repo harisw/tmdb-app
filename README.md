@@ -257,7 +257,7 @@ npm run lint && npm run format:check           # frontend checks
 
 ### End-to-end tests
 
-Playwright drives the built app in Chromium against its own database (`tmdb_e2e`), seeded from [`tests/e2e/fixtures/catalogue.json`](tests/e2e/fixtures/catalogue.json). It covers what PHPUnit can't see: infinite scroll, the Film/TV toggle and its cookie, quick search into the title modal, liking and rating, avoided tags, registration, sign-in and the similarity graph. Each test that changes data signs in as a fresh user, so tests run in parallel and rerun without a database reset. Requests to third parties are blocked, and an uncaught error in the page fails the test.
+Playwright drives the built app in Chromium against its own database (`tmdb_e2e`), seeded from [`tests/e2e/fixtures/catalogue.json`](tests/e2e/fixtures/catalogue.json). It covers what PHPUnit can't see: infinite scroll, the Film/TV toggle and its cookie, quick search into the title modal, liking and rating, avoided tags, the streaming-services directory, onboarding, and the account flows (registration through the emailed verification link, sign-in, and password reset through the emailed reset link), plus the similarity graph. Each test that changes data signs in as a fresh user, so tests run in parallel and rerun without a database reset. Requests to third parties are blocked, and an uncaught error in the page fails the test.
 
 ```bash
 npx playwright install chromium   # once

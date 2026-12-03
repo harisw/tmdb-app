@@ -1,9 +1,28 @@
 {
     "genres": [
-        { "slug": "drama", "name": "Drama" },
-        { "slug": "comedy", "name": "Comedy" }
+        {
+            "slug": "drama",
+            "name": "Drama"
+        },
+        {
+            "slug": "comedy",
+            "name": "Comedy"
+        },
+        {
+            "slug": "thriller",
+            "name": "Thriller"
+        },
+        {
+            "slug": "mystery",
+            "name": "Mystery"
+        }
     ],
-    "keywords": [{ "slug": "haunted-lighthouse", "name": "Haunted lighthouse" }],
+    "keywords": [
+        {
+            "slug": "haunted-lighthouse",
+            "name": "Haunted lighthouse"
+        }
+    ],
     "titles": [
         {
             "slug": "midnight-harbor",
@@ -27,7 +46,7 @@
             "slug": "the-quiet-signal",
             "name": "The Quiet Signal",
             "type": "tv",
-            "genres": ["drama"],
+            "genres": ["drama", "mystery"],
             "keywords": [],
             "releaseDate": "2018-09-14",
             "popularity": 900
@@ -36,7 +55,7 @@
             "slug": "salt-and-ember",
             "name": "Salt and Ember",
             "type": "movie",
-            "genres": ["drama"],
+            "genres": ["drama", "thriller"],
             "keywords": [],
             "releaseDate": "2012-02-10",
             "popularity": 850
@@ -60,8 +79,33 @@
             "popularity": 800
         }
     ],
-    "fillerTitles": { "name": "Drama Reel", "type": "movie", "genre": "drama", "count": 30 },
-    "fillerKeywords": { "name": "Motif", "count": 60 },
+    "fillerTitles": {
+        "name": "Drama Reel",
+        "type": "movie",
+        "genre": "drama",
+        "count": 30
+    },
+    "fillerKeywords": {
+        "name": "Motif",
+        "count": 60
+    },
+    "providers": [
+        {
+            "slug": "harborflix",
+            "name": "Harborflix",
+            "titles": ["midnight-harbor", "harbor-lights", "salt-and-ember"]
+        },
+        {
+            "slug": "signal-plus",
+            "name": "Signal Plus",
+            "titles": ["the-quiet-signal", "paper-moons"]
+        }
+    ],
+    "fillerProviders": {
+        "name": "Stream",
+        "count": 26
+    },
+    "providerCountry": "GB",
     "similarities": {
         "midnight-harbor": ["harbor-lights", "the-quiet-signal", "salt-and-ember", "paper-moons"]
     }
