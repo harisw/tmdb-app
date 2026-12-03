@@ -1,5 +1,5 @@
 <script setup>
-import { watch } from 'vue'
+import { onMounted } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import { field } from '../../variants/field.js'
 import { button } from '../../variants/button.js'
@@ -13,17 +13,9 @@ const form = useForm({
     country: '',
 })
 
-const { country } = useGeoLocation()
+const { prefillCountry } = useGeoLocation()
 
-watch(
-    country,
-    (value) => {
-        if (value && !form.country) {
-            form.country = value
-        }
-    },
-    { immediate: true }
-)
+onMounted(() => prefillCountry(form))
 
 const submit = () => {
     form.post('/register', {

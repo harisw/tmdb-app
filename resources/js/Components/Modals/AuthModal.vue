@@ -14,7 +14,7 @@ const emit = defineEmits(['close'])
 
 const activeTab = ref(props.initialTab)
 
-const { country } = useGeoLocation()
+const { prefillCountry } = useGeoLocation()
 
 watch(
     () => props.show,
@@ -45,11 +45,15 @@ const registerForm = useForm({
     country: '',
 })
 
-watch(country, (val) => {
-    if (val && !registerForm.country) {
-        registerForm.country = val
-    }
-})
+watch(
+    () => props.show && activeTab.value === 'register',
+    (showsRegister) => {
+        if (showsRegister) {
+            prefillCountry(registerForm)
+        }
+    },
+    { immediate: true }
+)
 
 const submitLogin = () => {
     loginForm.post('/login', {

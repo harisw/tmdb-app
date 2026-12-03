@@ -29,18 +29,16 @@ class TitleBrowseService
 
     /**
      * @param  Collection<int, Provider>  $providers
-     * @return Collection<int, Collection<int, Title>>
+     * @return Collection<int|string, Collection<int, Title>>
      */
     public function popularByProvider(Collection $providers, ViewerContext $viewer, int $perProvider): Collection
     {
-        return $providers->toBase()->mapWithKeys(fn (Provider $provider) => [
-            $provider->id => $this->onProvider($provider)
-                ->with(TitleRelations::card($viewer))
-                ->sorted(TitleSort::POPULAR)
-                ->limit($perProvider)
-                ->get()
-                ->toBase(),
-        ]);
+        return Title::perProvider(Title::sorted(TitleSort::POPULAR)->limit($perProvider), $providers->pluck('id'))
+            ->sorted(TitleSort::POPULAR)
+            ->with(TitleRelations::card($viewer))
+            ->get()
+            ->toBase()
+            ->groupBy('provider_id');
     }
 
     /**
