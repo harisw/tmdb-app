@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Service\KnowledgeGraph;
 
+use App\Data\Contexts\ViewerContext;
 use App\Models\Keyword;
 use App\Models\Title;
 use App\Models\User;
@@ -47,7 +48,7 @@ class ConstellationServiceTest extends TestCase
     {
         $this->seedWithNeighbours(popularity: 100, count: 3);
 
-        $this->assertNull($this->service->build());
+        $this->assertNull($this->service->build(new ViewerContext));
     }
 
     public function test_it_seeds_from_the_most_popular_title_with_enough_neighbours(): void
@@ -57,7 +58,7 @@ class ConstellationServiceTest extends TestCase
         $neighbour = Title::factory()->create();
         $this->attachSimilar($seed, $neighbour, 0.9, [['type' => 'shared_genres', 'values' => ['Drama'], 'weight' => 1]]);
 
-        $graph = $this->service->build();
+        $graph = $this->service->build(new ViewerContext);
 
         $this->assertSame($seed->id, $graph['seed']);
         $this->assertSame(1, $graph['seedCount']);
@@ -75,7 +76,7 @@ class ConstellationServiceTest extends TestCase
         $weak = Title::factory()->create();
         $this->attachSimilar($seed, $weak, 0.2);
 
-        $graph = $this->service->build();
+        $graph = $this->service->build(new ViewerContext);
 
         $this->assertNotContains($weak->id, collect($graph['nodes'])->pluck('id'));
     }
@@ -89,7 +90,7 @@ class ConstellationServiceTest extends TestCase
         $this->attachSimilar($second, $first, 0.7);
         $this->attachSimilar($first, $seed, 0.8);
 
-        $graph = $this->service->build();
+        $graph = $this->service->build(new ViewerContext);
         $nodes = collect($graph['nodes']);
 
         $this->assertSame([$farTitles[0]->id, $farTitles[1]->id], $nodes->where('hop', 2)->pluck('id')->values()->all());
@@ -105,7 +106,7 @@ class ConstellationServiceTest extends TestCase
         $titles->slice(1)->each(fn (Title $neighbour) => Title::factory(3)->create()
             ->each(fn (Title $far) => $this->attachSimilar($neighbour, $far, 0.9)));
 
-        $graph = $this->service->build();
+        $graph = $this->service->build(new ViewerContext);
 
         $this->assertCount(ConstellationService::MAX_NODES, $graph['nodes']);
     }
@@ -115,9 +116,9 @@ class ConstellationServiceTest extends TestCase
         [$first] = $this->seedWithNeighbours(popularity: 200, count: 4);
         [$second] = $this->seedWithNeighbours(popularity: 100, count: 4);
 
-        $this->assertSame($second->id, $this->service->build(1)['seed']);
-        $this->assertSame($first->id, $this->service->build(2)['seed']);
-        $this->assertSame(0, $this->service->build(2)['seedIndex']);
+        $this->assertSame($second->id, $this->service->build(new ViewerContext, 1)['seed']);
+        $this->assertSame($first->id, $this->service->build(new ViewerContext, 2)['seed']);
+        $this->assertSame(0, $this->service->build(new ViewerContext, 2)['seedIndex']);
     }
 
     public function test_cached_graphs_are_not_shared_with_users_who_avoid_a_neighbour(): void
@@ -126,12 +127,13 @@ class ConstellationServiceTest extends TestCase
         $zombie = Keyword::factory()->create();
         $avoided->keywords()->attach($zombie->id);
 
-        $this->assertContains($avoided->id, collect($this->service->build()['nodes'])->pluck('id'));
+        $this->assertContains($avoided->id, collect($this->service->build(new ViewerContext)['nodes'])->pluck('id'));
 
         $user = User::factory()->create();
         $user->avoidedKeywords()->attach($zombie->id);
-        $this->actingAs($user);
+        $viewer = new ViewerContext(user: $user);
+        $this->app->instance(ViewerContext::class, $viewer);
 
-        $this->assertNotContains($avoided->id, collect($this->service->build()['nodes'])->pluck('id'));
+        $this->assertNotContains($avoided->id, collect($this->service->build($viewer)['nodes'])->pluck('id'));
     }
 }

@@ -2,13 +2,13 @@
 
 namespace App\Http\Middleware;
 
+use App\Data\Contexts\ViewerContext;
 use App\Data\DTOs\UserData;
 use App\Domain\Enums\TitleAction;
 use App\Domain\Enums\TitleType;
 use App\Models\Country;
 use App\Models\Genre;
 use App\Models\Provider;
-use App\Models\Title;
 use App\Services\AvatarService;
 use Cache;
 use Illuminate\Http\Request;
@@ -55,8 +55,6 @@ class HandleInertiaRequests extends Middleware
                 return Provider::orderByDesc('count')->take(7)->get()->toArray();
             }),
             'base_url' => [
-                'poster' => config('services.tmdb.img_url').Title::IMG_SMALL_URL,
-                'backdrop' => config('services.tmdb.img_url').Title::IMG_LARGE_URL,
                 'logo' => config('services.tmdb.img_url').'original',
                 'profile' => config('services.avatar.base_url'),
             ],
@@ -74,6 +72,10 @@ class HandleInertiaRequests extends Middleware
                         'ratable' => $action->ratable(),
                     ],
                 ]),
+            ],
+            'viewer' => fn () => [
+                'title_type' => ViewerContext::current()?->titleType?->value,
+                'country' => ViewerContext::current()?->countryIso2,
             ],
             'flash' => [
                 'message' => fn () => $request->session()->get('message'),

@@ -2,15 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Data\Contexts\ViewerContext;
 use App\Http\Resources\TitleResource;
 use App\Models\Title;
+use App\Services\Catalog\TitleRelations;
 use Illuminate\Http\JsonResponse;
 
 class SimilarTitleController extends Controller
 {
     private const LIMIT = 12;
 
-    public function index(Title $title): JsonResponse
+    public function index(Title $title, ViewerContext $viewer): JsonResponse
     {
         $titles = $title->similarTitles()
             ->select([
@@ -18,7 +20,7 @@ class SimilarTitleController extends Controller
                 'runtime', 'backdrop_path', 'poster_path', 'overview',
             ])
             ->wherePivot('score', '>=', config('features.knowledge_graph.min_score'))
-            ->with(Title::detailRelations())
+            ->with(TitleRelations::detail($viewer))
             ->limit(self::LIMIT)
             ->get();
 

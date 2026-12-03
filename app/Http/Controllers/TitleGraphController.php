@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Scopes\AvoidedKeywordScope;
+use App\Http\Resources\GraphNodeResource;
 use App\Models\Title;
 use App\Models\TitleSimilarity;
 use App\Services\KnowledgeGraph\ConstellationService;
@@ -30,7 +30,7 @@ class TitleGraphController extends Controller
         return Inertia::render('TitleGraph', [
             'slug' => $slug,
             'trail' => is_string($slug) ? $this->trailSlugs($request, $slug) : [],
-            'starts' => $slug ? [] : $constellations->seeds()->map(fn (Title $title) => $title->toGraphNode())->all(),
+            'starts' => $slug ? [] : GraphNodeResource::collection($constellations->seeds())->resolve(),
         ]);
     }
 
@@ -42,7 +42,7 @@ class TitleGraphController extends Controller
     {
         $request->validate(['title_slug' => ['required', 'string']]);
 
-        $title = Title::withoutGlobalScope(AvoidedKeywordScope::class)
+        $title = Title::withoutGlobalScopes()
             ->where('slug', $request->query('title_slug'))
             ->firstOrFail();
 
@@ -53,8 +53,8 @@ class TitleGraphController extends Controller
             ->get();
 
         return response()->json([
-            'node' => $title->toGraphNode(),
-            'nodes' => $neighbours->map(fn (Title $t) => $t->toGraphNode())->values(),
+            'node' => GraphNodeResource::make($title)->resolve(),
+            'nodes' => GraphNodeResource::collection($neighbours)->resolve(),
             'links' => $neighbours->map(function (Title $neighbour) use ($title): array {
                 /** @var Title&object{pivot: TitleSimilarity} $neighbour */
                 return [

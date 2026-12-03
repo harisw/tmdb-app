@@ -2,12 +2,14 @@
 
 namespace App\Services;
 
+use App\Data\Contexts\ViewerContext;
 use App\Domain\Enums\TitleSort;
 use App\Models\Genre;
 use App\Models\Scopes\TitleTypeScope;
 use App\Models\Title;
 use App\Models\UserTaste;
 use App\Models\UserTitleState;
+use App\Services\Catalog\TitleRelations;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -41,12 +43,12 @@ class RecommendationService
     /**
      * @return Paginator<int, Title>
      */
-    public function recommendedTitles(UserTaste $taste, int $perPage): Paginator
+    public function recommendedTitles(UserTaste $taste, ViewerContext $viewer, int $perPage): Paginator
     {
-        return DB::transaction(function () use ($taste, $perPage): Paginator {
+        return DB::transaction(function () use ($taste, $viewer, $perPage): Paginator {
             DB::statement("SET LOCAL hnsw.iterative_scan = 'strict_order'");
 
-            return Title::with(Title::detailRelations())
+            return Title::with(TitleRelations::detail($viewer))
                 ->whereNotNull('titles.embedding')
                 ->whereNotIn('titles.id', UserTitleState::select('title_id')->where('user_id', $taste->user_id))
                 ->orderByRaw('titles.embedding <=> ?::vector', [$taste->taste])

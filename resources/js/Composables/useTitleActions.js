@@ -1,6 +1,7 @@
 import { computed, ref, toValue, watch } from 'vue'
 import { usePage } from '@inertiajs/vue3'
 import { useUiStore } from '../stores/ui.js'
+import { recordTitleEvent } from '../utils/api.js'
 
 const STATE_KEY = { like: 'liked', watchlist: 'to_watch', watched: 'watched' }
 const blank = () => ({ liked: false, to_watch: false, watched: false, rate: null })
@@ -74,12 +75,8 @@ export default function useTitleActions(src) {
         state.value = { ...state.value, ...optimistic }
         pending.value = true
         try {
-            const { data } = await window.axios.post('/user/title/event', {
-                title_id: target.id,
-                type,
-                value,
-            })
-            state.value = { ...state.value, ...data.data }
+            const saved = await recordTitleEvent({ title_id: target.id, type, value })
+            state.value = { ...state.value, ...saved }
             target.user_state = state.value
         } catch (e) {
             state.value = snapshot

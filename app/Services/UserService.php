@@ -74,6 +74,11 @@ class UserService
         return User::where('email', $email)->first();
     }
 
+    public function updateCountry(User $user, string $iso2): void
+    {
+        $user->update(['country_id' => Country::where('iso2', $iso2)->value('id')]);
+    }
+
     public function computeUserTaste(User $user): UserTaste
     {
         $states = $user->titleStates()

@@ -10,6 +10,7 @@ import { button } from '../../variants/button.js'
 import { PROVIDER_MODE_FULL } from '../../constants/ui.js'
 import { onBackdropError, onPosterError } from '../../utils/img.js'
 import TitleModalActions from './TitleModalActions.vue'
+import { fetchSimilarTitles, fetchTitle } from '../../utils/api.js'
 
 const props = defineProps({
     show: { type: Boolean, required: true },
@@ -36,9 +37,9 @@ async function fetchSimilar(title) {
     loadingSimilar.value = true
     similar.value = []
     try {
-        const { data } = await window.axios.get(`/title/${title.id}/similar`)
+        const titles = await fetchSimilarTitles(title.id)
         if (token !== requestId) return // a newer request superseded this one
-        similar.value = data.titles ?? []
+        similar.value = titles
     } catch (e) {
         if (token === requestId) similar.value = []
     } finally {
@@ -48,9 +49,9 @@ async function fetchSimilar(title) {
 
 async function fillDetails(title) {
     if (!title?.id || title.keywords) return
-    const response = await window.axios.get(`/title/${title.id}`).catch(() => null)
-    if (response && currentItem.value?.id === title.id) {
-        currentItem.value = { ...currentItem.value, ...response.data.title }
+    const details = await fetchTitle(title.id).catch(() => null)
+    if (details && currentItem.value?.id === title.id) {
+        currentItem.value = { ...currentItem.value, ...details }
     }
 }
 

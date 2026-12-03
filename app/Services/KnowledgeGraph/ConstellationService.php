@@ -2,6 +2,8 @@
 
 namespace App\Services\KnowledgeGraph;
 
+use App\Data\Contexts\ViewerContext;
+use App\Http\Resources\GraphNodeResource;
 use App\Models\Title;
 use App\Models\TitleSimilarity;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,9 +27,9 @@ class ConstellationService
     /**
      * @return array{seed: int, seedIndex: int, seedCount: int, nodes: list<array<string, mixed>>, links: list<array<string, mixed>>}|null
      */
-    public function build(int $seedIndex = 0): ?array
+    public function build(ViewerContext $viewer, int $seedIndex = 0): ?array
     {
-        return Cache::remember($this->cacheKey($seedIndex), now()->addHour(), fn () => $this->compute($seedIndex));
+        return Cache::remember($this->cacheKey($viewer, $seedIndex), now()->addHour(), fn () => $this->compute($seedIndex));
     }
 
     /**
@@ -116,7 +118,7 @@ class ConstellationService
             'seed' => $seed->id,
             'seedIndex' => $seedIndex,
             'seedCount' => $seeds->count(),
-            'nodes' => $nodes->map(fn (Title $title) => [...$title->toGraphNode(), 'hop' => $hops[$title->id]])
+            'nodes' => $nodes->map(fn (Title $title) => [...GraphNodeResource::make($title)->resolve(), 'hop' => $hops[$title->id]])
                 ->values()
                 ->all(),
             'links' => $links->values()->all(),
@@ -143,14 +145,12 @@ class ConstellationService
         ]);
     }
 
-    private function cacheKey(int $seedIndex): string
+    private function cacheKey(ViewerContext $viewer, int $seedIndex): string
     {
-        $user = auth()->user();
-
         return implode(':', [
             'constellation',
-            request('title_type') ?: 'all',
-            md5(implode(',', $user?->avoidedKeywordIds() ?? [])),
+            $viewer->titleType->value ?? 'all',
+            md5(implode(',', $viewer->avoidedKeywordIds())),
             $seedIndex,
         ]);
     }

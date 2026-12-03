@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Http\Resources;
 
+use App\Domain\Enums\TitleType;
+use App\Http\Resources\TitleResource;
 use App\Models\Genre;
 use App\Models\Keyword;
 use App\Models\Title;
@@ -42,6 +44,27 @@ class TitleResourceTest extends TestCase
         $this->getJson("/title/{$title->id}")
             ->assertOk()
             ->assertJsonPath('title.release_date', '2019');
+    }
+
+    public function test_it_formats_movie_runtime_and_omits_it_for_tv(): void
+    {
+        $movie = Title::factory()->create(['type' => TitleType::MOVIE, 'runtime' => 136]);
+        $show = Title::factory()->create(['type' => TitleType::TV, 'runtime' => 45]);
+
+        $this->assertSame('2h16m', TitleResource::make($movie)->resolve()['runtime']);
+        $this->assertNull(TitleResource::make($show)->resolve()['runtime']);
+    }
+
+    public function test_it_builds_tmdb_image_urls_and_falls_back_to_placeholders(): void
+    {
+        config(['services.tmdb.img_url' => 'https://img.test/']);
+        $title = Title::factory()->create(['poster_path' => '/p.jpg', 'backdrop_path' => null]);
+
+        $data = TitleResource::make($title)->resolve();
+
+        $this->assertSame('https://img.test/w300/p.jpg', $data['poster_path']);
+        $this->assertSame('/backdrop-placeholder.svg', $data['backdrop_path']);
+        $this->assertSame('/p.jpg', $title->poster_path);
     }
 
     public function test_user_state_reflects_the_authenticated_users_row(): void

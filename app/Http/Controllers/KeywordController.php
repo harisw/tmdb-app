@@ -2,15 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Data\Contexts\ViewerContext;
 use App\Http\Resources\TitleResource;
 use App\Models\Keyword;
+use App\Services\Catalog\TitleRelations;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class KeywordController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, ViewerContext $viewer): Response
     {
         $keyQuery = $request->query('tag');
         $tagOffset = $request->query('tagOffset', 0);
@@ -25,18 +27,18 @@ class KeywordController extends Controller
             'selected' => $key,
             'titles' => $key
                 ? TitleResource::collection(
-                    $key->titles()->listing()->cursorPaginate(self::PAGINATE_SIZE)
+                    $key->titles()->with(TitleRelations::detail($viewer))->newestFirst()->cursorPaginate(self::PAGINATE_SIZE)
                 )
                 : collect(),
         ]);
     }
 
-    public function show(Keyword $keyword): Response
+    public function show(Keyword $keyword, ViewerContext $viewer): Response
     {
         return Inertia::render('TitleByKeyword', [
             'keyword' => $keyword,
             'titles' => TitleResource::collection(
-                $keyword->titles()->listing()->cursorPaginate(self::PAGINATE_SIZE)
+                $keyword->titles()->with(TitleRelations::detail($viewer))->newestFirst()->cursorPaginate(self::PAGINATE_SIZE)
             ),
         ]);
     }

@@ -10,11 +10,13 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SimilarTitleController;
 use App\Http\Controllers\TitleController;
 use App\Http\Controllers\TitleGraphController;
+use App\Http\Controllers\ViewerPreferenceController;
 use Illuminate\Support\Facades\Route;
 
 require __DIR__.'/auth.php';
 
 Route::get('/', [HomeController::class, 'index']);
+Route::patch('/preferences', [ViewerPreferenceController::class, 'update'])->name('preferences.update');
 Route::get('/genre/all', [GenreController::class, 'index'])->name('all-genres');
 Route::get('/genre/{genre}', [GenreController::class, 'show'])->name('titles-by-genre');
 Route::get('/languages', [LanguageController::class, 'index'])->name('titles-by-language');
@@ -27,10 +29,11 @@ Route::middleware('throttle:40,1')->group(function () {
     Route::get('/search-all', [SearchController::class, 'searchAll'])->name('search-all-title');
 });
 
+Route::get('/graph', [TitleGraphController::class, 'index'])->name('title-graph');
+
+// Component-level JSON, called only from resources/js/utils/api.js (plus `search-title` above).
 Route::get('/title/{title}', [TitleController::class, 'show'])->name('title-show');
 Route::get('/title/{title}/similar', [SimilarTitleController::class, 'index'])->name('title-similar');
-
-Route::get('/graph', [TitleGraphController::class, 'index'])->name('title-graph');
 Route::get('/graph/neighbors', [TitleGraphController::class, 'neighbors'])->name('title-graph-neighbors');
 
 Route::middleware(['auth', 'can:admin'])->prefix('admin')->group(function () {

@@ -46,8 +46,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/settings/avoided-tags/{keyword}', [AvoidedKeywordController::class, 'destroy'])
         ->name('avoided-tags.destroy');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::patch('/profile/country', [ProfileController::class, 'updateCountry'])
-        ->name('profile.update-country');
 
     Route::get('/onboarding', [OnboardingController::class, 'show'])->name('onboarding');
     Route::post('/onboarding', [OnboardingController::class, 'store'])->name('onboarding.store');

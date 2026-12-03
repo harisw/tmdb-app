@@ -2,7 +2,10 @@
 
 namespace App\Http\Resources;
 
+use App\Domain\Enums\TitleType;
+use App\Helpers\DateTimeHelper;
 use App\Models\Title;
+use App\Services\Catalog\TmdbImage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -23,10 +26,10 @@ class TitleResource extends JsonResource
             'type' => $this->type,
             'rating' => $this->rating,
             'release_date' => $this->release_date?->format('Y'),
-            'runtime' => $this->runtime,
+            'runtime' => $this->formattedRuntime(),
             'overview' => $this->overview,
-            'backdrop_path' => $this->backdrop_path,
-            'poster_path' => $this->poster_path,
+            'backdrop_path' => TmdbImage::backdrop($this->backdrop_path),
+            'poster_path' => TmdbImage::poster($this->poster_path),
             'genres' => $this->whenLoaded('genres'),
             'keywords' => $this->whenLoaded('keywords'),
             'title_providers' => $this->whenLoaded('titleProviders'),
@@ -34,5 +37,12 @@ class TitleResource extends JsonResource
                 ? (new UserTitleStateResource($this->userState))->resolve($request)
                 : null,
         ];
+    }
+
+    private function formattedRuntime(): ?string
+    {
+        return $this->type === TitleType::MOVIE && $this->runtime
+            ? DateTimeHelper::minutesToHours($this->runtime)
+            : null;
     }
 }

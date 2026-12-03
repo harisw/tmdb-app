@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Data\Contexts\ViewerContext;
 use App\Http\Resources\TitleResource;
 use App\Models\Genre;
 use App\Models\Keyword;
 use App\Models\Language;
 use App\Models\Title;
+use App\Services\Catalog\TitleRelations;
 use App\Services\Search\HybridSearchService;
 use App\Utils\Enum\FeatureFlag;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,12 +29,12 @@ class SearchController extends Controller
 
     public function __construct(private readonly HybridSearchService $searchService) {}
 
-    public function search(Request $request): JsonResponse
+    public function search(Request $request, ViewerContext $viewer): JsonResponse
     {
         $q = $request->validate(['q' => ['required', 'string', 'max:'.self::QUERY_MAX_LENGTH]])['q'];
         $ranks = $this->searchService->hybridIds($q, self::SEARCH_LIMIT + 1)->flip();
         $results = Title::whereIn('id', $ranks->keys())
-            ->with(Title::detailRelations())
+            ->with(TitleRelations::detail($viewer))
             ->get()
             ->sortBy(fn (Title $title) => $ranks[$title->id])
             ->values();
@@ -45,7 +47,7 @@ class SearchController extends Controller
         ]);
     }
 
-    public function searchAll(Request $request): Response
+    public function searchAll(Request $request, ViewerContext $viewer): Response
     {
         $params = $request->validate([
             'q' => ['nullable', 'string', 'max:'.self::QUERY_MAX_LENGTH],
@@ -61,7 +63,7 @@ class SearchController extends Controller
             $titleIds = $q ? $this->rankedTitleIds($q) : null;
 
             $results = TitleResource::collection(
-                $this->applyFilters($titleIds, $params['lang'] ?? null, $params['gen'] ?? null,
+                $this->applyFilters($viewer, $titleIds, $params['lang'] ?? null, $params['gen'] ?? null,
                     $params['tag'] ?? null)->simplePaginate(self::PAGINATE_SIZE)
             );
         }
@@ -88,9 +90,9 @@ class SearchController extends Controller
      * @param  Collection<int, int>|null  $titleIds
      * @return Builder<Title>
      */
-    private function applyFilters(?Collection $titleIds, ?string $lang, ?string $gen, ?string $tag): Builder
+    private function applyFilters(ViewerContext $viewer, ?Collection $titleIds, ?string $lang, ?string $gen, ?string $tag): Builder
     {
-        $query = Title::listing();
+        $query = Title::with(TitleRelations::detail($viewer))->newestFirst();
         $languageIds = $lang ? Language::whereCode($lang)->pluck('id') : [];
 
         if ($languageIds) {

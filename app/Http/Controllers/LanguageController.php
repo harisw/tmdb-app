@@ -2,15 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Data\Contexts\ViewerContext;
 use App\Http\Resources\TitleResource;
 use App\Models\Language;
+use App\Services\Catalog\TitleRelations;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class LanguageController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, ViewerContext $viewer): Response
     {
         $lang = $request->query('lang');
         $language = $lang ? Language::whereCode($lang)->first() : null;
@@ -22,7 +24,7 @@ class LanguageController extends Controller
             'selected' => $language,
             'titles' => $language
                 ? TitleResource::collection(
-                    $language->titles()->listing()->cursorPaginate(self::PAGINATE_SIZE)
+                    $language->titles()->with(TitleRelations::detail($viewer))->newestFirst()->cursorPaginate(self::PAGINATE_SIZE)
                 )
                 : collect(),
         ]);

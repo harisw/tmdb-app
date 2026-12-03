@@ -1,12 +1,10 @@
 <script setup>
-import { computed, watch } from 'vue'
-import { storeToRefs } from 'pinia'
+import { computed, ref } from 'vue'
 import { usePage, Link, router } from '@inertiajs/vue3'
 import { Play } from 'lucide-vue-next'
 import useBaseUrl from '../Composables/useBaseUrl.js'
 import AccountMenu from './AccountMenu.vue'
 import CountrySwitcher from './CountrySwitcher.vue'
-import { useTitleTypeStore } from '../stores/titleType.js'
 import { useUiStore } from '../stores/ui.js'
 import DropdownMenu from './DropdownMenu.vue'
 import { button } from '../variants/button.js'
@@ -18,11 +16,18 @@ const page = usePage()
 // hosted in AppLayout, so Navbar only needs the "open" actions.
 const ui = useUiStore()
 
-// `storeToRefs` keeps state reactive when destructured; actions are taken
-// straight off the store (they don't need it).
-const titleTypeStore = useTitleTypeStore()
-const { titleType } = storeToRefs(titleTypeStore)
-watch(titleType, () => router.visit(window.location.pathname, { preserveState: false, preserveScroll: false }))
+const pendingTitleType = ref(null)
+const titleType = computed(() => pendingTitleType.value ?? page.props.viewer.title_type ?? '')
+
+function setTitleType(value) {
+    if (value === titleType.value) return
+    pendingTitleType.value = value
+    router.patch(
+        '/preferences',
+        { title_type: value || null },
+        { preserveScroll: false, preserveState: false, onFinish: () => (pendingTitleType.value = null) }
+    )
+}
 
 const typeOptions = [
     { value: '', label: 'All' },
@@ -101,7 +106,7 @@ const isAuthenticated = computed(() => !!user.value)
                             :key="opt.value"
                             class="relative z-10 flex-1 px-3 py-0.5 text-xs 2xl:text-sm font-medium transition-colors duration-200 cursor-pointer"
                             :class="titleType === opt.value ? 'text-white' : 'text-white/60 hover:text-white/90'"
-                            @click="titleTypeStore.setTitleType(opt.value)"
+                            @click="setTitleType(opt.value)"
                         >
                             {{ opt.label }}
                         </button>

@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Data\Contexts\ViewerContext;
 use App\Domain\Enums\TitleSort;
 use App\Http\Resources\TitleResource;
 use App\Models\Title;
+use App\Services\Catalog\TitleRelations;
 use App\Services\KnowledgeGraph\ConstellationService;
 use App\Services\RecommendationService;
 use Illuminate\Http\Request;
@@ -13,7 +15,7 @@ use Inertia\Response;
 
 class HomeController extends Controller
 {
-    public function index(Request $request, ConstellationService $constellations, RecommendationService $recommendations): Response
+    public function index(Request $request, ViewerContext $viewer, ConstellationService $constellations, RecommendationService $recommendations): Response
     {
         $seedIndex = $request->validate([
             'seed' => ['nullable', 'integer', 'min:0', 'max:'.(ConstellationService::SEED_POOL - 1)],
@@ -24,10 +26,10 @@ class HomeController extends Controller
 
         return Inertia::render('Home', [
             'titles' => TitleResource::collection($personalised
-                ? $recommendations->recommendedTitles($taste, self::PAGINATE_SIZE)
-                : Title::with(Title::detailRelations())->sorted(TitleSort::POPULAR)->cursorPaginate(self::PAGINATE_SIZE)),
+                ? $recommendations->recommendedTitles($taste, $viewer, self::PAGINATE_SIZE)
+                : Title::with(TitleRelations::detail($viewer))->sorted(TitleSort::POPULAR)->cursorPaginate(self::PAGINATE_SIZE)),
             'personalised' => $personalised,
-            'constellation' => Inertia::defer(fn () => $constellations->build((int) $seedIndex)),
+            'constellation' => Inertia::defer(fn () => $constellations->build($viewer, (int) $seedIndex)),
         ]);
     }
 }

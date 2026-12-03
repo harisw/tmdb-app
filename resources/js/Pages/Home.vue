@@ -26,7 +26,6 @@
                             placeholder="Search a title or describe a mood"
                             :preserve-state="true"
                             :replace="false"
-                            route="search"
                             @result-on-click="openModal"
                         />
                         <div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
@@ -108,6 +107,7 @@ import ConstellationThread from '../Components/ConstellationThread.vue'
 import useInfiniteScroll from '../Composables/useInfiniteScroll.js'
 import useModal from '../Composables/useModal.js'
 import TitleGrid from '../Components/TitleGrid.vue'
+import { fetchTitle } from '../utils/api.js'
 
 const props = defineProps({
     titles: { type: Object },
@@ -143,11 +143,11 @@ function shuffle() {
 async function openNode(node) {
     const token = ++openRequestId
     busyId.value = node.id
-    const response = await window.axios.get(`/title/${node.id}`).catch(() => null)
+    const title = await fetchTitle(node.id).catch(() => null)
     if (token !== openRequestId) return
     busyId.value = null
-    if (response) {
-        openModal(response.data.title)
+    if (title) {
+        openModal(title)
     }
 }
 

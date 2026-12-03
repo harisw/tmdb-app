@@ -70,17 +70,4 @@ class ProfileController extends Controller
 
         return redirect()->back();
     }
-
-    public function updateCountry(Request $req): RedirectResponse
-    {
-        $validated = $req->validate([
-            'country' => ['required', 'string', 'exists:countries,iso2'],
-        ]);
-
-        $user = $req->user();
-
-        $user->update(['country_id' => Country::where('iso2', $validated['country'])->value('id')]);
-
-        return redirect()->back();
-    }
 }

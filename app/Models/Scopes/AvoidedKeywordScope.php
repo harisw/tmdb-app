@@ -2,6 +2,7 @@
 
 namespace App\Models\Scopes;
 
+use App\Data\Contexts\ViewerContext;
 use App\Models\Title;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -18,7 +19,7 @@ class AvoidedKeywordScope implements Scope
      */
     public function apply(Builder $builder, Model $model): void
     {
-        $keywordIds = auth()->user()?->avoidedKeywordIds() ?? [];
+        $keywordIds = ViewerContext::current()?->avoidedKeywordIds() ?? [];
 
         if ($keywordIds === []) {
             return;
