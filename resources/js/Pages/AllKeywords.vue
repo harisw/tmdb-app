@@ -8,6 +8,7 @@
             <p class="mt-1.5 text-sm 2xl:text-base text-white/60">Most used tags first.</p>
 
             <ChipRail
+                label="Tags"
                 class="mt-5 2xl:mt-7"
                 :items="tagItems"
                 item-key="slug"

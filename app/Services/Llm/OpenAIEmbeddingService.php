@@ -25,6 +25,10 @@ class OpenAIEmbeddingService
      */
     public function embedBatch(array $texts, ?int $dimensions = null): array
     {
+        if (blank(config('services.openai.key'))) {
+            throw new \RuntimeException('OpenAI embedding is not configured: OPENAI_API_KEY is empty.');
+        }
+
         $response = Http::keepAlive()
             ->withToken(config('services.openai.key'))
             ->timeout(60)

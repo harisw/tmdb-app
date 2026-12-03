@@ -40,7 +40,7 @@ Chill is a full-stack app built and run by one developer. It pulls the movie/TV 
 
 - **AI/LLM engineering in production:** embeddings, pgvector KNN, rank fusion, HyDE, a multi-provider LLM gateway with failover, and Langfuse tracing. Search changes are judged by an offline evaluation (Recall@10, MRR), not by eye.
 - **Backend architecture:** a light modular monolith whose boundaries are enforced by tests, thin controllers over module services, queue-driven ingestion and enrichment pipelines, typed DTOs at the API boundary, an `Illuminate\Pipeline` reason engine, and server-owned viewer context applied through global query scopes.
-- **Testing:** over 600 PHPUnit tests run in CI against real PostgreSQL + pgvector (no SQLite stand-in), including architecture tests that fail the build when a module boundary is crossed.
+- **Testing:** over 600 PHPUnit tests run in CI against real PostgreSQL + pgvector (no SQLite stand-in), including architecture tests that fail the build when a module boundary is crossed. A Playwright suite drives the built app in Chromium through the journeys only a browser can break, and gates every deploy.
 - **Cloud & DevOps:** Docker multi-stage builds, GitHub Actions → ECR → EC2 via SSM (no SSH), Terraform-managed AWS + Cloudflare, structured JSON logs in CloudWatch, and cost controls like scheduled start/stop of AWS resources.
 
 ---
@@ -90,7 +90,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    GH[GitHub Actions<br/>tests · lint · build] -->|push image| ECR[(Amazon ECR)]
+    GH[GitHub Actions<br/>tests · E2E · lint · build] -->|push image| ECR[(Amazon ECR)]
     GH -->|SSM RunCommand| EC2
     subgraph EC2[EC2 · Docker Compose]
         N[Nginx] --> APP[Laravel PHP-FPM]
@@ -114,15 +114,15 @@ flowchart LR
 
 ## Tech stack
 
-| Layer        | Technology                                                                                                             |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| **Backend**  | Laravel 13, PHP 8.4, spatie/laravel-data, Laravel Pennant (feature flags), Socialite (Google OAuth)                    |
-| **Frontend** | Vue 3, Inertia.js v2, Pinia, Tailwind CSS v4, daisyUI 5, Reka UI, d3-force, Vite 6                                     |
-| **Data**     | PostgreSQL 17 + pgvector, `tsvector` full-text search, `pg_trgm`                                                       |
-| **AI / ML**  | OpenAI embeddings, OpenAI/Groq LLMs via a failover gateway, Langfuse tracing                                           |
-| **Queues**   | Redis + Laravel Horizon (production), database driver (local)                                                          |
-| **Infra**    | Docker, Nginx, AWS (EC2, RDS, ECR, S3, Lambda, EventBridge, CloudWatch, SNS, SSM), Cloudflare Workers, Terraform       |
-| **Quality**  | PHPUnit (600+ tests), PHPStan (Larastan, level 6), Laravel Pint, ESLint, Prettier, Husky + lint-staged, GitHub Actions |
+| Layer        | Technology                                                                                                                               |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| **Backend**  | Laravel 13, PHP 8.4, spatie/laravel-data, Laravel Pennant (feature flags), Socialite (Google OAuth)                                      |
+| **Frontend** | Vue 3, Inertia.js v2, Pinia, Tailwind CSS v4, daisyUI 5, Reka UI, d3-force, Vite 6                                                       |
+| **Data**     | PostgreSQL 17 + pgvector, `tsvector` full-text search, `pg_trgm`                                                                         |
+| **AI / ML**  | OpenAI embeddings, OpenAI/Groq LLMs via a failover gateway, Langfuse tracing                                                             |
+| **Queues**   | Redis + Laravel Horizon (production), database driver (local)                                                                            |
+| **Infra**    | Docker, Nginx, AWS (EC2, RDS, ECR, S3, Lambda, EventBridge, CloudWatch, SNS, SSM), Cloudflare Workers, Terraform                         |
+| **Quality**  | PHPUnit (600+ tests), Playwright (E2E), PHPStan (Larastan, level 6), Laravel Pint, ESLint, Prettier, Husky + lint-staged, GitHub Actions |
 
 ---
 
@@ -255,6 +255,17 @@ php artisan search:evaluate hybrid             # search quality vs. golden set
 npm run lint && npm run format:check           # frontend checks
 ```
 
+### End-to-end tests
+
+Playwright drives the built app in Chromium against its own database (`tmdb_e2e`), seeded from [`tests/e2e/fixtures/catalogue.json`](tests/e2e/fixtures/catalogue.json). It covers what PHPUnit can't see: infinite scroll, the Film/TV toggle and its cookie, quick search into the title modal, liking and rating, avoided tags, registration, sign-in and the similarity graph. Each test that changes data signs in as a fresh user, so tests run in parallel and rerun without a database reset. Requests to third parties are blocked, and an uncaught error in the page fails the test.
+
+```bash
+npx playwright install chromium   # once
+npm run build                     # the server uses built assets
+npm run test:e2e                  # starts the app on :8010, migrates and seeds tmdb_e2e
+npx playwright show-report        # traces, screenshots and video of failures
+```
+
 ---
 
 ## Documentation
@@ -262,7 +273,7 @@ npm run lint && npm run format:check           # frontend checks
 | Doc                                                          | Contents                                           |
 | ------------------------------------------------------------ | -------------------------------------------------- |
 | [`docs/deployment.md`](docs/deployment.md)                   | AWS setup, security groups, ECR, SSM-based deploys |
-| [`docs/testing.md`](docs/testing.md)                         | Test database setup                                |
+| [`docs/testing.md`](docs/testing.md)                         | Test database setup, PHPUnit and E2E suites        |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md)         | Common local issues                                |
 | [`docs/troubleshooting-aws.md`](docs/troubleshooting-aws.md) | Production / AWS issues                            |
 

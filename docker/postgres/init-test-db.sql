@@ -1,1 +1,2 @@
 CREATE DATABASE tmdb_test;
+CREATE DATABASE tmdb_e2e;

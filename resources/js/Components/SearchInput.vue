@@ -32,7 +32,7 @@
             v-if="showPanel"
             class="absolute left-0 z-50 mt-2 w-full overflow-hidden rounded-field border border-white/10 bg-base-200 text-base-content shadow-xl"
         >
-            <ul v-if="results.length" class="max-h-80 overflow-y-auto py-1">
+            <ul v-if="results.length" aria-label="Search results" class="max-h-80 overflow-y-auto py-1">
                 <li v-for="item in results" :key="item.id">
                     <button
                         type="button"

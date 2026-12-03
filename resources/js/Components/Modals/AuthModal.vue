@@ -69,7 +69,7 @@ const submitRegister = () => {
 </script>
 
 <template>
-    <BaseModal :show="show" @close="emit('close')">
+    <BaseModal :show="show" label="Account" @close="emit('close')">
         <template #default>
             <div>
                 <ForgotPasswordForm
@@ -104,8 +104,9 @@ const submitRegister = () => {
                 <!-- Login form -->
                 <form v-if="activeTab === 'login'" class="px-6 pb-6 space-y-4" @submit.prevent="submitLogin">
                     <div>
-                        <label class="block text-sm text-gray-400 mb-1">Email</label>
+                        <label for="login-email" class="block text-sm text-gray-400 mb-1">Email</label>
                         <input
+                            id="login-email"
                             v-model="loginForm.email"
                             type="email"
                             required
@@ -119,7 +120,7 @@ const submitRegister = () => {
 
                     <div>
                         <div class="mb-1 flex items-baseline justify-between">
-                            <label class="text-sm text-gray-400">Password</label>
+                            <label for="login-password" class="text-sm text-gray-400">Password</label>
                             <button
                                 type="button"
                                 class="text-xs text-gray-400 transition-colors hover:text-white cursor-pointer"
@@ -129,6 +130,7 @@ const submitRegister = () => {
                             </button>
                         </div>
                         <input
+                            id="login-password"
                             v-model="loginForm.password"
                             type="password"
                             required
@@ -187,8 +189,9 @@ const submitRegister = () => {
                 <!-- Register form -->
                 <form v-if="activeTab === 'register'" class="px-6 pb-6 space-y-4" @submit.prevent="submitRegister">
                     <div>
-                        <label class="block text-sm text-gray-400 mb-1">Email</label>
+                        <label for="register-email" class="block text-sm text-gray-400 mb-1">Email</label>
                         <input
+                            id="register-email"
                             v-model="registerForm.email"
                             type="email"
                             required
@@ -201,8 +204,9 @@ const submitRegister = () => {
                     </div>
 
                     <div>
-                        <label class="block text-sm text-gray-400 mb-1">Password</label>
+                        <label for="register-password" class="block text-sm text-gray-400 mb-1">Password</label>
                         <input
+                            id="register-password"
                             v-model="registerForm.password"
                             type="password"
                             required
@@ -215,8 +219,11 @@ const submitRegister = () => {
                     </div>
 
                     <div>
-                        <label class="block text-sm text-gray-400 mb-1">Confirm Password</label>
+                        <label for="register-password-confirmation" class="block text-sm text-gray-400 mb-1"
+                            >Confirm Password</label
+                        >
                         <input
+                            id="register-password-confirmation"
                             v-model="registerForm.password_confirmation"
                             type="password"
                             required
@@ -226,8 +233,8 @@ const submitRegister = () => {
                     </div>
 
                     <div>
-                        <label class="block text-sm text-gray-400 mb-1">Default Country</label>
-                        <CountrySelect v-model="registerForm.country" />
+                        <label for="register-country" class="block text-sm text-gray-400 mb-1">Default Country</label>
+                        <CountrySelect v-model="registerForm.country" input-id="register-country" />
                         <p v-if="registerForm.errors.country" class="text-red-400 text-xs mt-1">
                             {{ registerForm.errors.country }}
                         </p>

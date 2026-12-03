@@ -69,8 +69,8 @@ const submit = () => {
                 </div>
 
                 <div>
-                    <label class="mb-1 block text-sm text-white/60">Default country</label>
-                    <CountrySelect v-model="form.country" />
+                    <label for="country" class="mb-1 block text-sm text-white/60">Default country</label>
+                    <CountrySelect v-model="form.country" input-id="country" />
                     <p v-if="form.errors.country" class="mt-1 text-xs text-red-400">{{ form.errors.country }}</p>
                 </div>
 

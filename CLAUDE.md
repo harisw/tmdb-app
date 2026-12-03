@@ -41,15 +41,26 @@ php artisan test --compact tests/Feature/Some/File.php # single file
 php artisan test --compact --filter=testName          # single test
 vendor/bin/pint --dirty                               # format changed PHP
 composer analyse                                      # PHPStan (level 6); run before pushing
+npm run test:e2e                                      # Playwright E2E; needs `npm run build` first
 ```
 
-CI's `test` job runs `composer analyse` before the test suite, so a PHPStan error fails the PR without any test running.
+CI's `test` job runs `composer analyse` before the test suite, so a PHPStan error fails the PR without any test running. The `e2e` job runs the Playwright suite, and `deploy` waits for it.
 
 Project Artisan commands: `titles:refresh-searchable`, `admin:grant {username}`, `admin:revoke {username}`, `run:job`, `search:evaluate`, `search:explain`, `db:benchmark`, `db:export`.
 
 ### Tests need a real PostgreSQL database
 
 `phpunit.xml` pins `DB_CONNECTION=pgsql` against a `tmdb_test` database. SQLite is not an option — search depends on `tsvector`/`ts_rank` and similarity on pgvector operators, and SQLite's loose FK enforcement made error-recovery tests non-deterministic. Create that database before running the suite; see `docs/testing.md`.
+
+### End-to-end tests (Playwright)
+
+`tests/e2e` holds a small Playwright suite for journeys only a browser can break (scrolling, cookies, modals, Inertia partial reloads). It is not a second copy of the PHPUnit suite: test rules and edge cases in PHPUnit, and add an E2E test only for a user journey.
+
+- `playwright.config.js` starts `php artisan serve` on :8010 with `APP_ENV=e2e`, so Laravel loads `.env.e2e` instead of `.env`: database `tmdb_e2e`, array cache, sync queue, array mail, and no API keys. `OpenAIEmbeddingService` fails fast without a key, so search falls back to lexical ranking without calling OpenAI.
+- Global setup runs `migrate` and `E2eSeeder`, which upserts the catalogue in `tests/e2e/fixtures/catalogue.json`. Tests read the same file through `tests/e2e/support/catalogue.js` instead of hardcoding names or counts. Both E2E seeders refuse to run outside `APP_ENV=e2e`.
+- Tests never share mutable state: a test that signs in takes the `signedIn` fixture, which creates a fresh user through `E2eUserSeeder` and signs in over HTTP. There are no test-only routes.
+- The fixtures in `tests/e2e/support/fixtures.js` abort every request that leaves the app's host, and fail a test on any uncaught page error. Stub a third party with `page.route()` (see the ipapi.co stub in `account.spec.js`).
+- Locate elements by role and accessible name. When a locator needs a hook, give the markup a real accessible name (`TitleCard` is an `article` named after its title, `TitleGrid` a region named by its heading) rather than a `data-test` attribute. Wait for a response or a visible state, never a fixed delay.
 
 ## Architecture Overview
 

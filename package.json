@@ -6,11 +6,13 @@
     "build": "vite build",
     "dev": "vite",
     "lint": "eslint resources/js/**/*.vue resources/js/**/*.js",
-    "format": "prettier --write resources/js/**/*.vue resources/js/**/*.js",
-    "format:check": "prettier --check resources/js/**/*.vue resources/js/**/*.js",
+    "format": "prettier --write resources/js/**/*.vue resources/js/**/*.js tests/e2e/**/*.js playwright.config.js",
+    "format:check": "prettier --check resources/js/**/*.vue resources/js/**/*.js tests/e2e/**/*.js playwright.config.js",
+    "test:e2e": "playwright test",
     "prepare": "husky"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.3.4",
     "@vitejs/plugin-vue": "^6.0.10",
     "autoprefixer": "^10.6.2",
@@ -29,7 +31,8 @@
     "vite": "^6.4.6"
   },
   "lint-staged": {
-    "resources/js/**/*.{vue,js}": "prettier --write"
+    "resources/js/**/*.{vue,js}": "prettier --write",
+    "tests/e2e/**/*.js": "prettier --write"
   },
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "^7.3.1",

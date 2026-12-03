@@ -1,0 +1,68 @@
+{
+    "genres": [
+        { "slug": "drama", "name": "Drama" },
+        { "slug": "comedy", "name": "Comedy" }
+    ],
+    "keywords": [{ "slug": "haunted-lighthouse", "name": "Haunted lighthouse" }],
+    "titles": [
+        {
+            "slug": "midnight-harbor",
+            "name": "Midnight Harbor",
+            "type": "movie",
+            "genres": ["drama"],
+            "keywords": ["haunted-lighthouse"],
+            "releaseDate": "2015-06-01",
+            "popularity": 990
+        },
+        {
+            "slug": "harbor-lights",
+            "name": "Harbor Lights",
+            "type": "tv",
+            "genres": ["drama"],
+            "keywords": [],
+            "releaseDate": "2016-03-01",
+            "popularity": 950
+        },
+        {
+            "slug": "the-quiet-signal",
+            "name": "The Quiet Signal",
+            "type": "tv",
+            "genres": ["drama"],
+            "keywords": [],
+            "releaseDate": "2018-09-14",
+            "popularity": 900
+        },
+        {
+            "slug": "salt-and-ember",
+            "name": "Salt and Ember",
+            "type": "movie",
+            "genres": ["drama"],
+            "keywords": [],
+            "releaseDate": "2012-02-10",
+            "popularity": 850
+        },
+        {
+            "slug": "last-train-north",
+            "name": "Last Train North",
+            "type": "movie",
+            "genres": ["drama"],
+            "keywords": [],
+            "releaseDate": "2024-11-20",
+            "popularity": 400
+        },
+        {
+            "slug": "paper-moons",
+            "name": "Paper Moons",
+            "type": "movie",
+            "genres": ["comedy"],
+            "keywords": [],
+            "releaseDate": "2020-07-04",
+            "popularity": 800
+        }
+    ],
+    "fillerTitles": { "name": "Drama Reel", "type": "movie", "genre": "drama", "count": 30 },
+    "fillerKeywords": { "name": "Motif", "count": 60 },
+    "similarities": {
+        "midnight-harbor": ["harbor-lights", "the-quiet-signal", "salt-and-ember", "paper-moons"]
+    }
+}
