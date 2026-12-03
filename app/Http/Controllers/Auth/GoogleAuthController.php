@@ -24,27 +24,14 @@ class GoogleAuthController extends Controller
     {
         /** @var User $googleUser */
         $googleUser = Socialite::driver('google')->user();
+        $data = GoogleUserData::fromSocialite($googleUser);
 
-        if (($googleUser->getRaw()['email_verified'] ?? false) !== true) {
+        if (! $data->email_verified) {
             return redirect()->route('login')
                 ->withErrors(['email' => 'Your Google account email is not verified.']);
         }
 
-        $data = new GoogleUserData(
-            name: $googleUser->getName(),
-            email: $googleUser->getEmail(),
-            google_id: $googleUser->getId(),
-            google_token: $googleUser->token,
-        );
-
-        $user = $this->userService->findByGoogleId($data->google_id)
-            ?? $this->userService->findByEmail($data->email);
-
-        $user = $user
-            ? $this->userService->linkGoogleAccount($user, $data)
-            : $this->userService->createFromGoogle($data);
-
-        Auth::login($user, true);
+        Auth::login($this->userService->signInWithGoogle($data), true);
 
         return redirect('/');
     }

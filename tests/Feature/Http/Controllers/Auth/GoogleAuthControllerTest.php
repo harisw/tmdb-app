@@ -90,11 +90,12 @@ class GoogleAuthControllerTest extends TestCase
         $squatted = User::factory()->unverified()->create(['email' => 'victim@example.com']);
         $this->actingAs($squatted)->get('/login');
 
-        app(UserService::class)->linkGoogleAccount($squatted->fresh(), new GoogleUserData(
+        app(UserService::class)->signInWithGoogle(new GoogleUserData(
             name: 'Google Person',
             email: 'victim@example.com',
             google_id: 'google-123',
             google_token: 'token',
+            email_verified: true,
         ));
 
         $this->actingAs($squatted->fresh());

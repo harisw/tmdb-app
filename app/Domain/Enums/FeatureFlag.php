@@ -2,6 +2,8 @@
 
 namespace App\Domain\Enums;
 
+use Laravel\Pennant\Feature;
+
 /**
  * Operational feature flags, toggled at runtime from /admin/feature-flags.
  */
@@ -9,6 +11,20 @@ enum FeatureFlag: string
 {
     case KnowledgeGraphEnrichment = 'knowledge-graph-enrichment';
     case HydeSearch = 'hyde-search';
+
+    private const SCOPE = 'global';
+
+    public function isActive(): bool
+    {
+        return Feature::for(self::SCOPE)->active($this->value);
+    }
+
+    public function setActive(bool $active): void
+    {
+        $active
+            ? Feature::for(self::SCOPE)->activate($this->value)
+            : Feature::for(self::SCOPE)->deactivate($this->value);
+    }
 
     public function default(): bool
     {

@@ -11,7 +11,6 @@ use App\Services\Catalog\TitleRelations;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Laravel\Pennant\Feature;
 
 class TitleSearchService
 {
@@ -69,7 +68,7 @@ class TitleSearchService
      */
     private function rankedIds(string $text): Collection
     {
-        return Feature::for('global')->active(FeatureFlag::HydeSearch)
+        return FeatureFlag::HydeSearch->isActive()
             ? $this->ranker->hydeIds($text, self::BROWSE_RANK_LIMIT)
             : $this->ranker->hybridIds($text, self::BROWSE_RANK_LIMIT);
     }

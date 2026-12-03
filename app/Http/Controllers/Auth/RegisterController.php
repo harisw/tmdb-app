@@ -6,7 +6,6 @@ use App\Data\DTOs\RegisterUserData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\StoreUserRequest;
 use App\Services\Accounts\UserService;
-use Illuminate\Auth\Events\Registered;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,17 +24,7 @@ class RegisterController extends Controller
 
     public function store(StoreUserRequest $request): RedirectResponse
     {
-        $validated = $request->validated();
-
-        $user = $this->userService->create(new RegisterUserData(
-            email: $validated['email'],
-            password: $validated['password'],
-            country_iso2: $validated['country'],
-        ));
-
-        event(new Registered($user));
-
-        Auth::login($user);
+        Auth::login($this->userService->register(RegisterUserData::from($request->validated())));
 
         return redirect()->route('verification.notice');
     }
