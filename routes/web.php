@@ -7,7 +7,6 @@ use App\Http\Controllers\KeywordController;
 use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\ProviderController;
 use App\Http\Controllers\SearchController;
-use App\Http\Controllers\SimilarTitleController;
 use App\Http\Controllers\TitleController;
 use App\Http\Controllers\TitleGraphController;
 use App\Http\Controllers\ViewerPreferenceController;
@@ -33,7 +32,7 @@ Route::get('/graph', [TitleGraphController::class, 'index'])->name('title-graph'
 
 // Component-level JSON, called only from resources/js/utils/api.js (plus `search-title` above).
 Route::get('/title/{title}', [TitleController::class, 'show'])->name('title-show');
-Route::get('/title/{title}/similar', [SimilarTitleController::class, 'index'])->name('title-similar');
+Route::get('/title/{title}/similar', [TitleController::class, 'similar'])->name('title-similar');
 Route::get('/graph/neighbors', [TitleGraphController::class, 'neighbors'])->name('title-graph-neighbors');
 
 Route::middleware(['auth', 'can:admin'])->prefix('admin')->group(function () {

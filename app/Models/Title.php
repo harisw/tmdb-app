@@ -18,7 +18,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection as SupportCollection;
 use Spatie\SchemalessAttributes\Casts\SchemalessAttributes;
 
 /**
@@ -154,17 +153,6 @@ class Title extends Model
     public function scopeNewestFirst(Builder $query): Builder
     {
         return $query->latest('titles.created_at')->orderByDesc('titles.id');
-    }
-
-    /**
-     * @param  Builder<Title>  $query
-     * @param  SupportCollection<int, int>  $ids
-     * @return Builder<Title>
-     */
-    public function scopeInRankedOrder(Builder $query, SupportCollection $ids): Builder
-    {
-        return $query->whereIn('titles.id', $ids)
-            ->orderByRaw('array_position(?::bigint[], titles.id)', ['{'.$ids->implode(',').'}']);
     }
 
     /**

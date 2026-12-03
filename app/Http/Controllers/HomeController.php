@@ -15,7 +15,7 @@ class HomeController extends Controller
     public function index(HomeFeedRequest $request, ViewerContext $viewer, ConstellationService $constellations, RecommendationService $recommendations): Response
     {
         return Inertia::render('Home', [
-            'titles' => TitleResource::collection($recommendations->homeFeed($viewer, self::PAGINATE_SIZE)),
+            'titles' => TitleResource::collection($recommendations->homeFeed($viewer)),
             'personalised' => $recommendations->isPersonalisedFor($viewer),
             'constellation' => Inertia::defer(fn () => $constellations->build($viewer, $request->seed())),
         ]);

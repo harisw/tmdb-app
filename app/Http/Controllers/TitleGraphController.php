@@ -16,11 +16,6 @@ class TitleGraphController extends Controller
 {
     private const LIMIT = 8;
 
-    /**
-     * The Inertia explorer page. Keyed by the ?title_slug= query param rather
-     * than a path segment so traversal can re-point the same page at whichever
-     * title the user drills into (shareable, reflected in the URL).
-     */
     public function index(TitleGraphRequest $request, ConstellationService $constellations): Response
     {
         $slug = $request->slug();
@@ -32,19 +27,14 @@ class TitleGraphController extends Controller
         ]);
     }
 
-    /**
-     * One level of neighbours for a title, as {node, nodes, links}. Called on
-     * initial load and again for each node the user expands.
-     */
     public function neighbors(GraphNeighboursRequest $request, GraphService $graph): JsonResponse
     {
-        $title = $graph->root($request->slug());
-        $neighbours = $graph->neighbours($title, self::LIMIT);
+        $neighbourhood = $graph->neighbourhood($request->slug(), self::LIMIT);
 
         return response()->json([
-            'node' => GraphNodeResource::make($title)->resolve(),
-            'nodes' => GraphNodeResource::collection($neighbours)->resolve(),
-            'links' => GraphLinkResource::collection($neighbours)->resolve(),
+            'node' => GraphNodeResource::make($neighbourhood->root)->resolve(),
+            'nodes' => GraphNodeResource::collection($neighbourhood->neighbours)->resolve(),
+            'links' => GraphLinkResource::collection($neighbourhood->neighbours)->resolve(),
         ]);
     }
 }

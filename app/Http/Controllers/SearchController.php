@@ -9,7 +9,6 @@ use App\Http\Resources\TitleResource;
 use App\Models\Genre;
 use App\Models\Keyword;
 use App\Models\Language;
-use App\Services\Catalog\TitleRelations;
 use App\Services\Search\TitleSearchService;
 use Illuminate\Http\JsonResponse;
 use Inertia\Inertia;
@@ -17,21 +16,17 @@ use Inertia\Response;
 
 class SearchController extends Controller
 {
-    private const SEARCH_LIMIT = 10;
-
     private const TAG_MIN_TITLES = 100;
 
     public function __construct(private readonly TitleSearchService $search) {}
 
     public function search(QuickSearchRequest $request, ViewerContext $viewer): JsonResponse
     {
-        $results = $this->search->quick($request->validated('q'), self::SEARCH_LIMIT + 1)
-            ->with(TitleRelations::detail($viewer))
-            ->get();
+        $results = $this->search->quick($request->validated('q'), $viewer);
 
         return response()->json([
-            'hasMore' => $results->count() > self::SEARCH_LIMIT,
-            'results' => TitleResource::collection($results->take(self::SEARCH_LIMIT)),
+            'hasMore' => $results->hasMorePages(),
+            'results' => TitleResource::collection($results->items()),
         ]);
     }
 
@@ -42,9 +37,7 @@ class SearchController extends Controller
             'languages' => Language::mostUsed()->get(),
             'tags' => Keyword::mostUsed(self::TAG_MIN_TITLES)->get(),
             'titles' => $request->hasFilters()
-                ? TitleResource::collection($this->search->browse($request->filters())
-                    ->with(TitleRelations::detail($viewer))
-                    ->simplePaginate(self::PAGINATE_SIZE))
+                ? TitleResource::collection($this->search->browse($request->filters(), $viewer))
                 : collect(),
         ]);
     }

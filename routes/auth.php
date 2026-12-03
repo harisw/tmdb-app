@@ -8,7 +8,8 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\AvoidedKeywordController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\UserController;
+use App\Http\Controllers\TitleEventController;
+use App\Http\Controllers\UserTitleListController;
 
 Route::get('/register', [RegisterController::class, 'create'])->name('register');
 Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:6,1');
@@ -50,8 +51,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/onboarding', [OnboardingController::class, 'show'])->name('onboarding');
     Route::post('/onboarding', [OnboardingController::class, 'store'])->name('onboarding.store');
 
-    Route::post('/user/title/event', [UserController::class, 'postTitleEvent'])->name('user.post-title-event');
+    Route::post('/user/title/event', [TitleEventController::class, 'store'])->name('user.post-title-event');
 
-    Route::get('/user/titles', [UserController::class, 'titleLists'])->name('user.title-lists');
-    Route::get('/user/titles/{type}', [UserController::class, 'showTitleList'])->name('user.show-title-list');
+    Route::get('/user/titles', [UserTitleListController::class, 'index'])->name('user.title-lists');
+    Route::get('/user/titles/{type}', [UserTitleListController::class, 'show'])->name('user.show-title-list');
 });

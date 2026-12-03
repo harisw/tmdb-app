@@ -3,6 +3,7 @@
 namespace Tests\Feature\Service\Catalog;
 
 use App\Data\Contexts\ViewerContext;
+use App\Domain\Enums\TitleSort;
 use App\Domain\Enums\TitleType;
 use App\Models\Genre;
 use App\Models\Provider;
@@ -87,13 +88,15 @@ class TitleBrowseServiceTest extends TestCase
         $this->assertSame([$show->id], $rows[$provider->id]->pluck('id')->all());
     }
 
-    public function test_on_provider_lists_each_title_once(): void
+    public function test_for_provider_lists_each_title_once(): void
     {
         $provider = Provider::factory()->create();
         $title = Title::factory()->create();
         TitleProvider::factory(2)->create(['title_id' => $title->id, 'provider_id' => $provider->id]);
         Title::factory()->create();
 
-        $this->assertSame([$title->id], $this->browse->onProvider($provider)->pluck('titles.id')->all());
+        $titles = $this->browse->forProvider($provider, TitleSort::POPULAR, new ViewerContext)->items();
+
+        $this->assertSame([$title->id], collect($titles)->pluck('id')->all());
     }
 }

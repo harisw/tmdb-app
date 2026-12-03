@@ -8,7 +8,6 @@ use App\Http\Requests\BrowseTitlesRequest;
 use App\Http\Resources\TitleResource;
 use App\Models\Genre;
 use App\Services\Catalog\TitleBrowseService;
-use App\Services\Catalog\TitleRelations;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -33,18 +32,13 @@ class GenreController extends Controller
         ]);
     }
 
-    public function show(BrowseTitlesRequest $request, Genre $genre, ViewerContext $viewer): Response
+    public function show(BrowseTitlesRequest $request, Genre $genre, ViewerContext $viewer, TitleBrowseService $browse): Response
     {
         $sort = $request->sort();
 
         return Inertia::render('TitleByGenre', [
             'genre' => $genre,
-            'titles' => TitleResource::collection(
-                $genre->titles()
-                    ->with(TitleRelations::card($viewer))
-                    ->sorted($sort)
-                    ->cursorPaginate(self::PAGINATE_SIZE)
-            ),
+            'titles' => TitleResource::collection($browse->forGenre($genre, $sort, $viewer)),
             'sort' => $sort->value,
             'sorts' => TitleSort::options(),
         ]);

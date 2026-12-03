@@ -19,6 +19,8 @@ class RecommendationService
 {
     public const ONBOARDING_ROUNDS = 8;
 
+    private const PAGE_SIZE = 30;
+
     private const ONBOARDING_TITLES_PER_GENRE = 1;
 
     /**
@@ -49,28 +51,28 @@ class RecommendationService
     /**
      * @return Paginator<int, Title>|CursorPaginator<int, Title>
      */
-    public function homeFeed(ViewerContext $viewer, int $perPage): Paginator|CursorPaginator
+    public function homeFeed(ViewerContext $viewer): Paginator|CursorPaginator
     {
         $taste = $viewer->user?->taste;
 
         return $taste?->taste !== null
-            ? $this->recommendedTitles($taste, $viewer, $perPage)
-            : Title::with(TitleRelations::detail($viewer))->sorted(TitleSort::POPULAR)->cursorPaginate($perPage);
+            ? $this->recommendedTitles($taste, $viewer)
+            : Title::with(TitleRelations::detail($viewer))->sorted(TitleSort::POPULAR)->cursorPaginate(self::PAGE_SIZE);
     }
 
     /**
      * @return Paginator<int, Title>
      */
-    public function recommendedTitles(UserTaste $taste, ViewerContext $viewer, int $perPage): Paginator
+    private function recommendedTitles(UserTaste $taste, ViewerContext $viewer): Paginator
     {
-        return DB::transaction(function () use ($taste, $viewer, $perPage): Paginator {
+        return DB::transaction(function () use ($taste, $viewer): Paginator {
             DB::statement("SET LOCAL hnsw.iterative_scan = 'strict_order'");
 
             return Title::with(TitleRelations::detail($viewer))
                 ->whereNotNull('titles.embedding')
                 ->whereNotIn('titles.id', UserTitleState::select('title_id')->where('user_id', $taste->user_id))
                 ->orderByRaw('titles.embedding <=> ?::vector', [$taste->taste])
-                ->simplePaginate($perPage);
+                ->simplePaginate(self::PAGE_SIZE);
         });
     }
 }

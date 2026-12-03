@@ -50,7 +50,7 @@ class RecommendationServiceTest extends TestCase
         foreach ([new ViewerContext, new ViewerContext(user: User::factory()->create())] as $viewer) {
             $this->assertFalse($this->recommendations->isPersonalisedFor($viewer));
 
-            $feed = $this->recommendations->homeFeed($viewer, 10);
+            $feed = $this->recommendations->homeFeed($viewer);
             $this->assertInstanceOf(CursorPaginator::class, $feed);
             $this->assertSame($popular->id, $feed->items()[0]->id);
         }
@@ -64,7 +64,7 @@ class RecommendationServiceTest extends TestCase
 
         $this->assertTrue($this->recommendations->isPersonalisedFor($viewer));
 
-        $feed = $this->recommendations->homeFeed($viewer, 10);
+        $feed = $this->recommendations->homeFeed($viewer);
         $this->assertInstanceOf(Paginator::class, $feed);
         $this->assertSame([$unseen->id], collect($feed->items())->pluck('id')->all());
     }
