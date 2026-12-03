@@ -29,10 +29,11 @@ Route::middleware('throttle:40,1')->group(function () {
     Route::get('/search-all', [SearchController::class, 'searchAll'])->name('search-all-title');
 });
 
+Route::get('/graph', [TitleGraphController::class, 'index'])->name('title-graph');
+
+// Component-level JSON, called only from resources/js/utils/api.js (plus `search-title` above).
 Route::get('/title/{title}', [TitleController::class, 'show'])->name('title-show');
 Route::get('/title/{title}/similar', [SimilarTitleController::class, 'index'])->name('title-similar');
-
-Route::get('/graph', [TitleGraphController::class, 'index'])->name('title-graph');
 Route::get('/graph/neighbors', [TitleGraphController::class, 'neighbors'])->name('title-graph-neighbors');
 
 Route::middleware(['auth', 'can:admin'])->prefix('admin')->group(function () {

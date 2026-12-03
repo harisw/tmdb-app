@@ -78,17 +78,16 @@ import { Link } from '@inertiajs/vue3'
 import { Search as SearchIcon, X as XIcon } from 'lucide-vue-next'
 import useBaseUrl from '../Composables/useBaseUrl.js'
 import { field } from '../variants/field.js'
+import { searchTitles } from '../utils/api.js'
 
 const props = defineProps({
     modelValue: { type: String, default: '' },
-    paramName: { type: String, default: 'q' },
     debounce: { type: Number, default: 400 },
     pauseDebounce: { type: Number, default: 1000 },
     placeholder: { type: String, default: 'Search...' },
     minLength: { type: Number, default: 0 },
     replace: { type: Boolean, default: true },
     preserveState: { type: Boolean, default: false },
-    route: { type: String, default: '' },
 })
 
 const emit = defineEmits(['update:modelValue', 'search', 'resultOnClick'])
@@ -131,16 +130,10 @@ async function doSearch(q) {
     results.value = []
     hasMore.value = false
 
-    const url = props.route || window.location.pathname
-
     try {
-        const resp = await fetch(`${url}?${props.paramName}=${encodeURIComponent(q)}`)
-        if (!resp.ok) {
-            throw new Error(`Search request failed: ${resp.status}`)
-        }
-        const data = await resp.json()
-        results.value = data.results ?? []
-        hasMore.value = Boolean(data.hasMore)
+        const found = await searchTitles(q)
+        results.value = found.results
+        hasMore.value = found.hasMore
     } catch {
         error.value = true
     } finally {

@@ -52,18 +52,20 @@ Project Artisan commands: `titles:refresh-searchable`, `admin:grant {username}`,
 
 ## Architecture Overview
 
-Laravel + Vue 3 SPA bridged by **Inertia.js v2**. `routes/api.php` is deliberately empty — every page, including the graph endpoints, is served from `routes/web.php` so it shares the session and axios setup. Frontend data arrives as Inertia props; there is no JSON API for the SPA to fetch.
+Laravel + Vue 3 SPA bridged by **Inertia.js v2**. `routes/api.php` is deliberately empty — every route lives in `routes/web.php` so it shares the session, CSRF and viewer cookies. Pages receive data as Inertia props. Four component-level JSON endpoints (`title-show`, `title-similar`, `search-title`, `title-graph-neighbors`) also live there, and the client reaches them only through `resources/js/utils/api.js`; ESLint blocks `fetch` and `axios` elsewhere.
 
 `Title` is the central model: movies and TV live in one table discriminated by `type`. Genres, keywords, production companies, providers and people are many-to-many; language is a direct FK.
 
-### Two global scopes filter Title queries in viewer context
+### Viewer context and the two global Title scopes
 
-Both live in `app/Models/Scopes/` and apply implicitly, reading ambient request/auth state. Jobs and commands use `withoutGlobalScopes()` explicitly rather than relying on that state being empty:
+Viewer preferences are server-owned. The movie/TV mode and a guest's country live in encrypted cookies written by `PATCH /preferences` (`ViewerPreferenceController`); a signed-in user's country is `users.country_id`. `ResolveViewerContext` (web middleware) turns them into an `App\Data\Contexts\ViewerContext` bound for that request only, and the client reads them back from the shared `viewer` prop — never from a store of its own.
 
-- `AvoidedKeywordScope` — hides titles tagged with the authenticated user's avoided keywords. Title pages and the graph endpoint bypass it so direct links still resolve.
-- `TitleTypeScope` — narrows to `titles.type` whenever a `title_type` query parameter is present.
+Both scopes live in `app/Models/Scopes/` and read `ViewerContext::current()`, which is `null` outside web requests, so queue workers and commands see no viewer filtering by construction. Jobs still call `withoutGlobalScopes()` explicitly, because a `sync`-driver job runs inside the request that dispatched it.
 
-That query parameter is injected client-side: `resources/js/app.js` registers a `router.on('before')` hook appending the Pinia `titleType` store value to every GET visit. The movie/TV toggle therefore reaches the database through a global scope with no controller involvement — changing one end without the other silently breaks filtering.
+- `AvoidedKeywordScope` — hides titles tagged with the viewer's avoided keywords.
+- `TitleTypeScope` — narrows to `titles.type` when the viewer has picked movie or TV.
+
+Lists honour both scopes; lookups by id or slug (`Title` route binding, the graph root) ignore both, so direct links always resolve. Only the scopes call `ViewerContext::current()`; everything else takes `ViewerContext` as an argument (controller method injection, then passed down).
 
 ### TMDB ingestion
 
@@ -87,13 +89,13 @@ Nothing runs on title creation: credits arrive later, so `EnrichTitleEmbeddingsB
 
 ### Search
 
-Full-text search reads the `titles_searchable_index` table (`SearchableTitle` model) using PostgreSQL tsvector. It is not maintained transactionally — `titles:refresh-searchable` rebuilds it, scheduled every six hours, so newly ingested titles stay unsearchable until it runs.
+Full-text search reads the `searchable_titles` materialized view (`SearchableTitle` model) using PostgreSQL tsvector. It is not maintained transactionally — `titles:refresh-searchable` rebuilds it, scheduled every six hours, so newly ingested titles stay unsearchable until it runs.
 
 `HybridSearchService` fuses full-text, trigram and semantic lists with the method in `config/search.php` (`SEARCH_FUSION`: `rrf`, `min-max` or `z-score`, see `App\Domain\Enums\FusionMethod`). Behind the `hyde-search` Pennant flag, `searchAll` replaces the semantic list with HyDE: `HypotheticalDocumentGenerator` asks an LLM for JSON holding a title guess and a catalogue entry shaped like `SearchDocumentBuilder` output; the entry is embedded and the title guess is run through full-text search. HyDE is skipped for queries under `HYDE_MIN_WORDS` words or when a title name already matches the query closely. LLM calls go through `App\Services\Llm\LlmGateway`, which fails over across the OpenAI-compatible providers in `services.llm.providers`, cools down providers after 429/5xx, and fires one `LlmOperationCompleted` per call (exported to Langfuse as an OTLP root span with a generation per attempt by a queued listener). Score changes with `php artisan search:evaluate {fts|semantic|hybrid|hyde}`.
 
 ### Shared Inertia props
 
-`HandleInertiaRequests::share()` gives every page `genres`, `countries`, `providers`, `base_url` (TMDB image prefixes), `auth.user`, `enums.TitleType`, `flash` and `avatarStyles`. The lists are cached from two hours to forever, so newly seeded genres or providers won't appear until caches clear. Build image URLs from `usePage().props.base_url` rather than hardcoding.
+`HandleInertiaRequests::share()` gives every page `topGenres`, `countries`, `topProviders`, `base_url` (TMDB image prefixes), `auth.user`, `enums`, `viewer` (`title_type`, `country`), `flash` and `avatarStyles`. The lists are cached from two hours to forever, so newly seeded genres or providers won't appear until caches clear. Build image URLs from `usePage().props.base_url` rather than hardcoding.
 
 ### Other conventions worth knowing
 

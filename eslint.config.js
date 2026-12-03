@@ -11,5 +11,23 @@ export default [
             'vue/require-default-prop': 'off',
         },
     },
+    {
+        files: ['resources/js/**/*.{js,vue}'],
+        ignores: ['resources/js/utils/api.js', 'resources/js/bootstrap.js', 'resources/js/Composables/useGeoLocation.js'],
+        rules: {
+            'no-restricted-globals': [
+                'error',
+                { name: 'fetch', message: 'Call the server through resources/js/utils/api.js.' },
+            ],
+            'no-restricted-properties': [
+                'error',
+                { object: 'window', property: 'axios', message: 'Call the server through resources/js/utils/api.js.' },
+            ],
+            'no-restricted-imports': [
+                'error',
+                { paths: [{ name: 'axios', message: 'Call the server through resources/js/utils/api.js.' }] },
+            ],
+        },
+    },
     prettier,
 ]

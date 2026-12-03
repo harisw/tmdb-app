@@ -17,6 +17,7 @@ import { createStarfield } from '../Composables/graph/starfield.js'
 import { syncTrailUrl } from '../Composables/graph/trailUrl.js'
 import { REASON_GROUPS, linkHeadline, linkMatchesGroups } from '../constants/reasons.js'
 import { onPosterError } from '../utils/img.js'
+import { fetchGraphNeighbours, fetchTitle } from '../utils/api.js'
 import { button } from '../variants/button.js'
 
 const props = defineProps({
@@ -57,11 +58,6 @@ const hoveredReason = computed(() =>
 
 watch(activeReasonGroups, (active) => graph?.setLinkFilter((link) => linkMatchesGroups(link, active)))
 watch(routeKeys, (keys) => graph?.setRoute(keys))
-
-async function fetchNeighbours(slug) {
-    const { data } = await window.axios.get('/graph/neighbors', { params: { title_slug: slug } })
-    return data
-}
 
 async function loadInitial(rootSlug, trailSlugs = []) {
     loading.value = true
@@ -104,7 +100,7 @@ async function withBusyNode(node, work) {
 async function expandNode(node) {
     if (exploration.isExpanded(node.id) || busyId.value === node.id) return
     await withBusyNode(node, async () => {
-        const data = await fetchNeighbours(node.slug)
+        const data = await fetchGraphNeighbours(node.slug)
         exploration.absorb(data)
         graph.merge(data)
         syncTrailUrl(trailTitles.value)
@@ -114,9 +110,9 @@ async function expandNode(node) {
 async function openTitle(node) {
     const token = ++titleRequestId
     await withBusyNode(node, async () => {
-        const { data } = await window.axios.get(`/title/${node.id}`)
+        const title = await fetchTitle(node.id)
         if (token !== titleRequestId) return
-        openModal(data.title)
+        openModal(title)
         graph.pause()
         starfield.pause()
     }).catch(() => {})
@@ -231,7 +227,6 @@ onBeforeUnmount(() => {
                         placeholder="Start from another title"
                         :preserve-state="true"
                         :replace="false"
-                        route="search"
                         class="sm:w-80"
                         @result-on-click="startFrom"
                     />
