@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers;
 
+use App\Data\Contexts\ViewerContext;
 use App\Domain\Enums\TitleType;
 use App\Models\Genre;
 use App\Models\Keyword;
@@ -90,10 +91,11 @@ class GenreControllerTest extends TestCase
         $show = Title::factory()->create(['type' => TitleType::TV]);
         $genre->titles()->attach([$movie->id, $show->id]);
 
-        $this->get('/genre/all?title_type='.TitleType::TV->value)->assertInertia(fn ($page) => $page
+        $this->withCookie(ViewerContext::TITLE_TYPE_COOKIE, TitleType::TV->value)
+            ->get('/genre/all')->assertInertia(fn ($page) => $page
             ->has('allGenres.0.titles', 1)
             ->where('allGenres.0.titles.0.id', $show->id)
-        );
+            );
     }
 
     public function test_index_lists_a_title_in_every_genre_it_belongs_to(): void

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Data\Contexts\ViewerContext;
 use App\Domain\Enums\CreditJob;
 use App\Domain\Enums\TitleSort;
 use App\Domain\Enums\TitleType;
@@ -121,7 +122,7 @@ class Title extends Model
     public function resolveRouteBinding($value, $field = null): ?Model
     {
         return $this->resolveRouteBindingQuery(
-            $this->newQuery()->withoutGlobalScope(AvoidedKeywordScope::class),
+            $this->newQuery()->withoutGlobalScopes(),
             $value,
             $field,
         )->first();
@@ -394,10 +395,8 @@ class Title extends Model
      */
     public static function detailRelations(): array
     {
-        $countryId = auth()->user()?->country_id;
-        if (! $countryId && request('country')) {
-            $countryId = Country::whereIso2(request('country'))->first()?->id;
-        }
+        $viewer = ViewerContext::current() ?? new ViewerContext;
+        $countryId = $viewer->countryId;
 
         $relations = ['genres', 'keywords', 'titleProviders' => function ($q) use ($countryId) {
             $q->when($countryId, function ($q) use ($countryId) {
@@ -405,7 +404,7 @@ class Title extends Model
             })->with('provider')->uniqueByProvider();
         }];
 
-        if ($userId = auth()->id()) {
+        if ($userId = $viewer->user?->id) {
             $relations['userState'] = fn ($q) => $q->where('user_id', $userId);
         }
 

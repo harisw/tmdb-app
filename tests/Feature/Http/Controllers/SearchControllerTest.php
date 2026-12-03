@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers;
 
+use App\Data\Contexts\ViewerContext;
 use App\Domain\Enums\TitleType;
 use App\Models\Genre;
 use App\Models\Keyword;
@@ -122,7 +123,9 @@ class SearchControllerTest extends TestCase
         }
         $this->refreshSearchIndex();
 
-        $this->getJson('/search?q=galaxy&title_type='.TitleType::MOVIE->value)
+        $this->withCookie(ViewerContext::TITLE_TYPE_COOKIE, TitleType::MOVIE->value)
+            ->withCredentials()
+            ->getJson('/search?q=galaxy')
             ->assertOk()
             ->assertJsonCount(1, 'results')
             ->assertJsonPath('results.0.id', $movie->id);

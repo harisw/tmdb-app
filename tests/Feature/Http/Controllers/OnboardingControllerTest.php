@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers;
 
+use App\Data\Contexts\ViewerContext;
 use App\Domain\Enums\TitleType;
 use App\Http\Requests\OnboardingRequest;
 use App\Models\Genre;
@@ -67,7 +68,8 @@ class OnboardingControllerTest extends TestCase
         $genre->titles()->attach($series);
 
         $this->actingAs($this->user)
-            ->get(route('onboarding', ['title_type' => TitleType::MOVIE->value]))
+            ->withCookie(ViewerContext::TITLE_TYPE_COOKIE, TitleType::MOVIE->value)
+            ->get(route('onboarding'))
             ->assertInertia(fn ($page) => $page
                 ->loadDeferredProps(fn ($reload) => $reload
                     ->has('titles.data', 1)

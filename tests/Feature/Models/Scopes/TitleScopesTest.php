@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Models\Scopes;
 
+use App\Data\Contexts\ViewerContext;
 use App\Domain\Enums\TitleType;
 use App\Models\Keyword;
 use App\Models\Scopes\AvoidedKeywordScope;
@@ -23,24 +24,31 @@ class TitleScopesTest extends TestCase
         Bus::fake();
     }
 
+    private function viewAs(ViewerContext $viewer): void
+    {
+        $this->app->instance(ViewerContext::class, $viewer);
+    }
+
     // ---------------------------------------------------------------------
-    // TitleTypeScope — filters by the `title_type` request query param
+    // TitleTypeScope — filters by the viewer's title type
     // ---------------------------------------------------------------------
 
-    public function test_title_type_scope_filters_by_request_param(): void
+    public function test_title_type_scope_filters_by_the_viewers_title_type(): void
     {
         Title::factory(2)->create(['type' => TitleType::MOVIE->value]);
         Title::factory()->create(['type' => TitleType::TV->value]);
 
-        request()->merge(['title_type' => TitleType::MOVIE->value]);
+        $this->viewAs(new ViewerContext(titleType: TitleType::MOVIE));
 
         $this->assertCount(2, Title::all());
     }
 
-    public function test_title_type_scope_is_inert_without_request_param(): void
+    public function test_title_type_scope_is_inert_without_a_title_type(): void
     {
         Title::factory(2)->create(['type' => TitleType::MOVIE->value]);
         Title::factory()->create(['type' => TitleType::TV->value]);
+
+        $this->viewAs(new ViewerContext);
 
         $this->assertCount(3, Title::all());
     }
@@ -50,13 +58,13 @@ class TitleScopesTest extends TestCase
         Title::factory(2)->create(['type' => TitleType::MOVIE->value]);
         Title::factory()->create(['type' => TitleType::TV->value]);
 
-        request()->merge(['title_type' => TitleType::MOVIE->value]);
+        $this->viewAs(new ViewerContext(titleType: TitleType::MOVIE));
 
         $this->assertCount(3, Title::withoutGlobalScope(TitleTypeScope::class)->get());
     }
 
     // ---------------------------------------------------------------------
-    // AvoidedKeywordScope — hides titles tagged with the user's avoided keywords
+    // AvoidedKeywordScope — hides titles tagged with the viewer's avoided keywords
     // ---------------------------------------------------------------------
 
     public function test_avoided_keyword_scope_hides_titles_with_any_avoided_keyword(): void
@@ -69,7 +77,7 @@ class TitleScopesTest extends TestCase
 
         $user = User::factory()->create();
         $user->avoidedKeywords()->attach([$zombie->id, $gore->id]);
-        $this->actingAs($user);
+        $this->viewAs(new ViewerContext(user: $user));
 
         $this->assertSame([$kept->id], Title::pluck('id')->all());
     }
@@ -78,12 +86,12 @@ class TitleScopesTest extends TestCase
     {
         Title::factory(2)->create()->each(fn (Title $title) => $title->keywords()->attach(Keyword::factory()->create()));
 
-        $this->actingAs(User::factory()->create());
+        $this->viewAs(new ViewerContext(user: User::factory()->create()));
 
         $this->assertCount(2, Title::all());
     }
 
-    public function test_avoided_keyword_scope_only_applies_the_authenticated_users_list(): void
+    public function test_avoided_keyword_scope_only_applies_the_viewers_list(): void
     {
         $zombie = Keyword::factory()->create();
         Title::factory()->create()->keywords()->attach($zombie->id);
@@ -91,7 +99,7 @@ class TitleScopesTest extends TestCase
 
         $this->assertCount(1, Title::all());
 
-        $this->actingAs(User::factory()->create());
+        $this->viewAs(new ViewerContext(user: User::factory()->create()));
 
         $this->assertCount(1, Title::all());
     }
@@ -103,8 +111,26 @@ class TitleScopesTest extends TestCase
 
         $user = User::factory()->create();
         $user->avoidedKeywords()->attach($zombie->id);
-        $this->actingAs($user);
+        $this->viewAs(new ViewerContext(user: $user));
 
         $this->assertCount(1, Title::withoutGlobalScope(AvoidedKeywordScope::class)->get());
+    }
+
+    // ---------------------------------------------------------------------
+    // Outside a web request (jobs, commands) no viewer is bound
+    // ---------------------------------------------------------------------
+
+    public function test_scopes_are_inert_without_a_bound_viewer_even_when_a_user_is_authenticated(): void
+    {
+        $zombie = Keyword::factory()->create();
+        Title::factory()->create(['type' => TitleType::TV->value])->keywords()->attach($zombie->id);
+        Title::factory()->create(['type' => TitleType::MOVIE->value]);
+
+        $user = User::factory()->create();
+        $user->avoidedKeywords()->attach($zombie->id);
+        $this->actingAs($user);
+
+        $this->assertNull(ViewerContext::current());
+        $this->assertCount(2, Title::all());
     }
 }

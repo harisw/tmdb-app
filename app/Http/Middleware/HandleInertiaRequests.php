@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Data\Contexts\ViewerContext;
 use App\Data\DTOs\UserData;
 use App\Domain\Enums\TitleAction;
 use App\Domain\Enums\TitleType;
@@ -74,6 +75,10 @@ class HandleInertiaRequests extends Middleware
                         'ratable' => $action->ratable(),
                     ],
                 ]),
+            ],
+            'viewer' => fn () => [
+                'title_type' => ViewerContext::current()?->titleType?->value,
+                'country' => ViewerContext::current()?->countryIso2,
             ],
             'flash' => [
                 'message' => fn () => $request->session()->get('message'),

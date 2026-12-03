@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Scopes\AvoidedKeywordScope;
 use App\Models\Title;
 use App\Models\TitleSimilarity;
 use App\Services\KnowledgeGraph\ConstellationService;
@@ -42,7 +41,7 @@ class TitleGraphController extends Controller
     {
         $request->validate(['title_slug' => ['required', 'string']]);
 
-        $title = Title::withoutGlobalScope(AvoidedKeywordScope::class)
+        $title = Title::withoutGlobalScopes()
             ->where('slug', $request->query('title_slug'))
             ->firstOrFail();
 

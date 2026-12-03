@@ -10,11 +10,13 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SimilarTitleController;
 use App\Http\Controllers\TitleController;
 use App\Http\Controllers\TitleGraphController;
+use App\Http\Controllers\ViewerPreferenceController;
 use Illuminate\Support\Facades\Route;
 
 require __DIR__.'/auth.php';
 
 Route::get('/', [HomeController::class, 'index']);
+Route::patch('/preferences', [ViewerPreferenceController::class, 'update'])->name('preferences.update');
 Route::get('/genre/all', [GenreController::class, 'index'])->name('all-genres');
 Route::get('/genre/{genre}', [GenreController::class, 'show'])->name('titles-by-genre');
 Route::get('/languages', [LanguageController::class, 'index'])->name('titles-by-language');

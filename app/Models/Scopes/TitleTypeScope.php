@@ -2,6 +2,7 @@
 
 namespace App\Models\Scopes;
 
+use App\Data\Contexts\ViewerContext;
 use App\Models\Title;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -17,7 +18,7 @@ class TitleTypeScope implements Scope
      */
     public function apply(Builder $builder, Model $model): void
     {
-        if ($type = request('title_type')) {
+        if ($type = ViewerContext::current()?->titleType) {
             $builder->where('titles.type', $type);
         }
     }

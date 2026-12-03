@@ -1,6 +1,5 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { storeToRefs } from 'pinia'
 import { usePage, router } from '@inertiajs/vue3'
 import {
     ComboboxAnchor,
@@ -16,7 +15,6 @@ import {
 } from 'reka-ui'
 import { Check, Globe, Search } from 'lucide-vue-next'
 import useMobileDrawer from '../Composables/useMobileDrawer.js'
-import { useCountryStore } from '../stores/country.js'
 import { button } from '../variants/button.js'
 
 // `dropTop` is for the mobile sidebar's bottom bar, where the trigger sits at
@@ -29,15 +27,10 @@ const { closeMobileDrawer } = useMobileDrawer()
 
 const page = usePage()
 const countries = computed(() => page.props.countries)
-const user = computed(() => page.props.auth.user)
-const isAuthenticated = computed(() => !!user.value)
 const isOpen = ref(false)
 const isTouch = window.matchMedia('(pointer: coarse)').matches
 
-const countryStore = useCountryStore()
-const { country: guestCountry } = storeToRefs(countryStore)
-
-const selectedIso2 = computed(() => (isAuthenticated.value ? user.value.country : guestCountry.value))
+const selectedIso2 = computed(() => page.props.viewer.country)
 
 const selected = computed({
     get: () => countries.value.find((country) => country.iso2 === selectedIso2.value),
@@ -49,12 +42,7 @@ function select(iso2) {
         return
     }
 
-    if (isAuthenticated.value) {
-        router.patch('/profile/country', { country: iso2 }, { preserveScroll: true, preserveState: true })
-    } else {
-        countryStore.setCountry(iso2)
-        router.visit(window.location.pathname, { preserveState: false, preserveScroll: false })
-    }
+    router.patch('/preferences', { country: iso2 }, { preserveScroll: true, preserveState: false })
 
     closeMobileDrawer()
 }
