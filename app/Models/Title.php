@@ -189,6 +189,24 @@ class Title extends Model
     }
 
     /**
+     * @param  Builder<Title>  $query
+     * @param  Builder<Title>  $row
+     * @param  Arrayable<int, int>  $providerIds
+     * @return Builder<Title>
+     */
+    public function scopePerProvider(Builder $query, Builder $row, Arrayable $providerIds): Builder
+    {
+        return $query->withoutGlobalScopes()
+            ->from('providers')
+            ->joinLateral($row
+                ->select('titles.*')
+                ->selectRaw('providers.id as provider_id')
+                ->whereIn('titles.id', TitleProvider::select('title_id')->whereColumn('title_providers.provider_id', 'providers.id')), 'titles')
+            ->whereIn('providers.id', $providerIds)
+            ->select('titles.*');
+    }
+
+    /**
      * @return BelongsTo<Language, $this>
      */
     public function language(): BelongsTo

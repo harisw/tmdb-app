@@ -5,7 +5,7 @@ namespace App\Jobs;
 use App\Domain\Enums\TitleType;
 use App\Jobs\Middleware\MeasureDatabaseCost;
 use App\Models\Title;
-use App\Services\TmdbApiService;
+use App\Services\Ingestion\TmdbApiService;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;

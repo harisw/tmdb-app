@@ -64,7 +64,7 @@ async function loadInitial(rootSlug, trailSlugs = []) {
     error.value = null
     lastRequest.value = { rootSlug, trailSlugs }
     try {
-        const [start, ...steps] = await Promise.allSettled([rootSlug, ...trailSlugs].map(fetchNeighbours))
+        const [start, ...steps] = await Promise.allSettled([rootSlug, ...trailSlugs].map(fetchGraphNeighbours))
         if (start.status === 'rejected') throw start.reason
 
         const expansions = steps.filter((step) => step.status === 'fulfilled').map((step) => step.value)

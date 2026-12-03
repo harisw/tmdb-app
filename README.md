@@ -39,8 +39,8 @@ Chill is a full-stack app built and run by one developer. It pulls the movie/TV 
 **What it shows about the engineering:**
 
 - **AI/LLM engineering in production:** embeddings, pgvector KNN, rank fusion, HyDE, a multi-provider LLM gateway with failover, and Langfuse tracing. Search changes are judged by an offline evaluation (Recall@10, MRR), not by eye.
-- **Backend architecture:** queue-driven ingestion and enrichment pipelines, typed DTOs at the API boundary, an `Illuminate\Pipeline` reason engine, and global query scopes.
-- **Testing:** about 380 PHPUnit tests run in CI against real PostgreSQL + pgvector (no SQLite stand-in).
+- **Backend architecture:** a light modular monolith whose boundaries are enforced by tests, thin controllers over module services, queue-driven ingestion and enrichment pipelines, typed DTOs at the API boundary, an `Illuminate\Pipeline` reason engine, and server-owned viewer context applied through global query scopes.
+- **Testing:** over 600 PHPUnit tests run in CI against real PostgreSQL + pgvector (no SQLite stand-in), including architecture tests that fail the build when a module boundary is crossed. A Playwright suite drives the built app in Chromium through the journeys only a browser can break, and gates every deploy.
 - **Cloud & DevOps:** Docker multi-stage builds, GitHub Actions → ECR → EC2 via SSM (no SSH), Terraform-managed AWS + Cloudflare, structured JSON logs in CloudWatch, and cost controls like scheduled start/stop of AWS resources.
 
 ---
@@ -90,7 +90,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    GH[GitHub Actions<br/>tests · lint · build] -->|push image| ECR[(Amazon ECR)]
+    GH[GitHub Actions<br/>tests · E2E · lint · build] -->|push image| ECR[(Amazon ECR)]
     GH -->|SSM RunCommand| EC2
     subgraph EC2[EC2 · Docker Compose]
         N[Nginx] --> APP[Laravel PHP-FPM]
@@ -114,15 +114,15 @@ flowchart LR
 
 ## Tech stack
 
-| Layer        | Technology                                                                                                       |
-| ------------ | ---------------------------------------------------------------------------------------------------------------- |
-| **Backend**  | Laravel 13, PHP 8.4, spatie/laravel-data, Laravel Pennant (feature flags), Socialite (Google OAuth)              |
-| **Frontend** | Vue 3, Inertia.js v2, Pinia, Tailwind CSS v4, daisyUI 5, Reka UI, d3-force, Vite 6                               |
-| **Data**     | PostgreSQL 17 + pgvector, `tsvector` full-text search, `pg_trgm`                                                 |
-| **AI / ML**  | OpenAI embeddings, OpenAI/Groq LLMs via a failover gateway, Langfuse tracing                                     |
-| **Queues**   | Redis + Laravel Horizon (production), database driver (local)                                                    |
-| **Infra**    | Docker, Nginx, AWS (EC2, RDS, ECR, S3, Lambda, EventBridge, CloudWatch, SNS, SSM), Cloudflare Workers, Terraform |
-| **Quality**  | PHPUnit (about 380 tests), Laravel Pint, ESLint, Prettier, Husky + lint-staged, GitHub Actions                   |
+| Layer        | Technology                                                                                                                               |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| **Backend**  | Laravel 13, PHP 8.4, spatie/laravel-data, Laravel Pennant (feature flags), Socialite (Google OAuth)                                      |
+| **Frontend** | Vue 3, Inertia.js v2, Pinia, Tailwind CSS v4, daisyUI 5, Reka UI, d3-force, Vite 6                                                       |
+| **Data**     | PostgreSQL 17 + pgvector, `tsvector` full-text search, `pg_trgm`                                                                         |
+| **AI / ML**  | OpenAI embeddings, OpenAI/Groq LLMs via a failover gateway, Langfuse tracing                                                             |
+| **Queues**   | Redis + Laravel Horizon (production), database driver (local)                                                                            |
+| **Infra**    | Docker, Nginx, AWS (EC2, RDS, ECR, S3, Lambda, EventBridge, CloudWatch, SNS, SSM), Cloudflare Workers, Terraform                         |
+| **Quality**  | PHPUnit (600+ tests), Playwright (E2E), PHPStan (Larastan, level 6), Laravel Pint, ESLint, Prettier, Husky + lint-staged, GitHub Actions |
 
 ---
 
@@ -137,11 +137,76 @@ flowchart LR
 
 ---
 
-## Architecture notes
+## Architecture
 
-- **Inertia SPA, no public JSON API.** Every page, including the graph endpoints, is served from `routes/web.php` as Inertia props, so the app shares one session and auth model.
+Chill is a **light modular monolith**: one Laravel app and one database, with the business logic split into capability modules under `app/Services`. Controllers, jobs, commands and models stay where Laravel expects them. They reach the modules only through each module's entry services.
+
+### Modules
+
+```mermaid
+flowchart TB
+    subgraph Web["Web requests (app/Http)"]
+        MW["ResolveViewerContext<br/>middleware"] --> CTRL["Controllers<br/>FormRequest in, Resource out"]
+    end
+    subgraph Background["Scheduler, jobs and commands"]
+        JOBS["Jobs and commands"]
+    end
+    subgraph Modules["Modules (app/Services)"]
+        CAT[Catalog]
+        SRCH[Search]
+        KG[KnowledgeGraph]
+        PERS[Personalisation]
+        ACC[Accounts]
+        ING[Ingestion]
+        LLM["Llm (platform)"]
+    end
+    CTRL --> CAT & SRCH & KG & PERS & ACC
+    JOBS --> ING & KG & SRCH & PERS & LLM
+    SRCH & KG & PERS --> CAT
+    SRCH & PERS --> LLM
+    Modules --> MODELS[("Eloquent models<br/>+ viewer scopes")]
+    MODELS --> PG[("PostgreSQL<br/>+ pgvector")]
+    ING --> EXT["TMDB, Watchmode,<br/>Streaming Availability"]
+    LLM --> AI["OpenAI, Groq"]
+```
+
+| Module              | Responsibility                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Catalog**         | Browse rows and paginated listings by genre, provider, keyword and language; title detail; viewer-aware eager loads            |
+| **Search**          | Full-text, trigram and semantic ranking fused into one list, HyDE, quick search and the Find more page                         |
+| **KnowledgeGraph**  | Similar titles, graph neighbourhoods, constellations, and the reason pipeline                                                  |
+| **Personalisation** | Likes, ratings and lists, taste vectors, recommendations, onboarding                                                           |
+| **Accounts**        | Registration, Google sign-in, password reset, profile, avatars                                                                 |
+| **Ingestion**       | The TMDB client, title writes, credits, and provider catalogues from three sources. Runs only from jobs, commands and seeders. |
+| **Llm**             | A failover gateway across LLM providers, plus embeddings                                                                       |
+
+### A request, end to end
+
+```mermaid
+sequenceDiagram
+    participant B as Browser (Vue + Inertia)
+    participant MW as ResolveViewerContext
+    participant C as GenreController
+    participant S as Catalog: TitleBrowseService
+    participant DB as Eloquent + PostgreSQL
+    B->>MW: GET /genre/drama?sort=newest<br/>(cookies: title type, country)
+    MW->>MW: bind this request's ViewerContext
+    MW->>C: BrowseTitlesRequest validates ?sort
+    C->>S: forGenre(genre, sort, viewer)
+    S->>DB: titles + viewer eager loads,<br/>filtered by TitleTypeScope and AvoidedKeywordScope
+    DB-->>S: one page of titles
+    S-->>C: CursorPaginator
+    C-->>B: TitleResource collection as Inertia page props
+```
+
+### Rules the tests enforce
+
+- **Thin controllers:** a controller validates through a FormRequest, makes one call into a module, and shapes the result with a Resource. Modules own the decisions behind the result: eager loads, sorting, score thresholds, page sizes and account-linking rules.
+- **Boundaries:** `ArchitectureTest` fails the build if anything under `app/Http` calls Ingestion, eager-loads or paginates titles itself, if a service imports a controller, request or middleware, or if a model reads `request()` or `auth()`.
+- **One kind of class per folder:** services live in `app/Services/<Module>`, immutable values in `app/Data`, exceptions in `app/Exceptions`, and enums in `app/Domain/Enums`.
+- **Server-owned viewer context:** the movie/TV toggle and a guest's country live in encrypted cookies; a signed-in user's country lives on their account. `ResolveViewerContext` turns them into a `ViewerContext` for each request, and two global scopes on `Title` apply it. Queue workers and commands see no viewer filtering by construction.
+- **Inertia, no public API:** every route lives in `routes/web.php` and shares the session. Pages get Inertia props. Five small JSON endpoints (title detail, similar titles, quick search, graph neighbours, recording a like or watch) are called only through `resources/js/utils/api.js`.
 - **One `titles` table** for movies and TV, discriminated by `type`. Genres, keywords, companies, providers and people are many-to-many.
-- **Global scopes do viewer-level filtering.** `TitleTypeScope` applies the movie/TV toggle, which a client-side router hook appends to every visit. `AvoidedKeywordScope` hides titles carrying the user's avoided keywords. Jobs and commands opt out explicitly.
 
 For the full tour, see [`CLAUDE.md`](CLAUDE.md).
 
@@ -190,6 +255,17 @@ php artisan search:evaluate hybrid             # search quality vs. golden set
 npm run lint && npm run format:check           # frontend checks
 ```
 
+### End-to-end tests
+
+Playwright drives the built app in Chromium against its own database (`tmdb_e2e`), seeded from [`tests/e2e/fixtures/catalogue.json`](tests/e2e/fixtures/catalogue.json). It covers what PHPUnit can't see: infinite scroll, the Film/TV toggle and its cookie, quick search into the title modal, liking and rating, avoided tags, the streaming-services directory, onboarding, and the account flows (registration through the emailed verification link, sign-in, and password reset through the emailed reset link), plus the similarity graph. Each test that changes data signs in as a fresh user, so tests run in parallel and rerun without a database reset. Requests to third parties are blocked, and an uncaught error in the page fails the test.
+
+```bash
+npx playwright install chromium   # once
+npm run build                     # the server uses built assets
+npm run test:e2e                  # starts the app on :8010, migrates and seeds tmdb_e2e
+npx playwright show-report        # traces, screenshots and video of failures
+```
+
 ---
 
 ## Documentation
@@ -197,7 +273,7 @@ npm run lint && npm run format:check           # frontend checks
 | Doc                                                          | Contents                                           |
 | ------------------------------------------------------------ | -------------------------------------------------- |
 | [`docs/deployment.md`](docs/deployment.md)                   | AWS setup, security groups, ECR, SSM-based deploys |
-| [`docs/testing.md`](docs/testing.md)                         | Test database setup                                |
+| [`docs/testing.md`](docs/testing.md)                         | Test database setup, PHPUnit and E2E suites        |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md)         | Common local issues                                |
 | [`docs/troubleshooting-aws.md`](docs/troubleshooting-aws.md) | Production / AWS issues                            |
 

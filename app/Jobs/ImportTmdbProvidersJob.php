@@ -4,8 +4,8 @@ namespace App\Jobs;
 
 use App\Data\DTOs\ProviderData;
 use App\Domain\Enums\TitleType;
-use App\Services\ProviderServices\ProviderCatalogImporter;
-use App\Services\TmdbApiService;
+use App\Services\Ingestion\Providers\ProviderCatalogImporter;
+use App\Services\Ingestion\TmdbApiService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use RuntimeException;

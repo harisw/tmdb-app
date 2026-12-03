@@ -8,9 +8,11 @@ use App\Models\Title;
 use App\Models\TitleInteractionEvent;
 use App\Models\User;
 use App\Models\UserTitleState;
-use App\Services\TitleInteractionService;
+use App\Services\Personalisation\TitleInteractionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 class TitleInteractionServiceTest extends TestCase
@@ -38,7 +40,7 @@ class TitleInteractionServiceTest extends TestCase
             'title_id' => $this->title->id,
             'type' => $type->value,
             'value' => $value,
-        ])->setUser($this->user);
+        ]);
     }
 
     /**
@@ -57,7 +59,7 @@ class TitleInteractionServiceTest extends TestCase
 
     public function test_create_event_persists_the_event_and_maps_the_dto_type_and_value(): void
     {
-        $event = $this->service->createEvent($this->dto(TitleEventType::LIKE, 4.5));
+        $event = $this->service->createEvent($this->user, $this->dto(TitleEventType::LIKE, 4.5));
 
         $this->assertSame(TitleEventType::LIKE, $event->refresh()->event_type);
         $this->assertSame('4.5', (string) $event->value);
@@ -71,14 +73,14 @@ class TitleInteractionServiceTest extends TestCase
 
     public function test_record_leaves_the_taste_to_the_scheduled_refresh(): void
     {
-        $this->service->record($this->dto(TitleEventType::LIKE));
+        $this->service->record($this->user, $this->dto(TitleEventType::LIKE));
 
         $this->assertDatabaseCount('user_tastes', 0);
     }
 
     public function test_record_creates_the_event_and_returns_the_synced_state(): void
     {
-        $state = $this->service->record($this->dto(TitleEventType::TO_WATCH_ADDED));
+        $state = $this->service->record($this->user, $this->dto(TitleEventType::TO_WATCH_ADDED));
 
         $this->assertTrue($state->to_watch);
         $this->assertDatabaseHas('title_interaction_events', [
@@ -147,5 +149,20 @@ class TitleInteractionServiceTest extends TestCase
         $this->assertTrue($states->first()->to_watch);
         $this->assertTrue($states->first()->watched);
         $this->assertSame('3.5', (string) $states->first()->rate);
+    }
+
+    public function test_record_rolls_back_the_event_when_the_state_write_fails(): void
+    {
+        $service = $this->partialMock(TitleInteractionService::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('createOrUpdateState')->andThrow(new RuntimeException('state write failed'));
+        });
+
+        try {
+            $service->record($this->user, $this->dto(TitleEventType::LIKE));
+            $this->fail('Expected the state write to fail.');
+        } catch (RuntimeException) {
+        }
+
+        $this->assertDatabaseCount('title_interaction_events', 0);
     }
 }

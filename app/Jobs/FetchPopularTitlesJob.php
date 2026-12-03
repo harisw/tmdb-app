@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Services\TmdbApiService;
+use App\Services\Ingestion\TmdbApiService;
 
 class FetchPopularTitlesJob extends FetchTitlesJob
 {

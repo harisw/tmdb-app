@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers;
 
 use App\Data\Contexts\ViewerContext;
+use App\Domain\Enums\FeatureFlag;
 use App\Domain\Enums\TitleType;
 use App\Models\Genre;
 use App\Models\Keyword;
@@ -11,14 +12,12 @@ use App\Models\ProductionCompany;
 use App\Models\Title;
 use App\Models\TitleSearchEmbedding;
 use App\Models\User;
-use App\Utils\Enum\FeatureFlag;
 use Database\Factories\TitleSearchEmbeddingFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
-use Laravel\Pennant\Feature;
 use Tests\TestCase;
 
 class SearchControllerTest extends TestCase
@@ -308,7 +307,7 @@ class SearchControllerTest extends TestCase
 
     public function test_search_all_adds_hyde_results_when_hyde_search_is_active(): void
     {
-        Feature::for('global')->activate(FeatureFlag::HydeSearch);
+        FeatureFlag::HydeSearch->setActive(true);
         config(['services.llm.providers' => ['openai']]);
         Http::fake(fn (Request $request) => str_ends_with($request->url(), '/chat/completions')
             ? Http::response(['choices' => [['message' => ['content' => json_encode(['title' => null, 'document' => 'Galaxy Quest'])]]]])

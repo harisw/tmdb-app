@@ -7,7 +7,7 @@ use App\Models\Title;
 use App\Models\User;
 use App\Models\UserTaste;
 use App\Models\UserTitleState;
-use App\Services\UserService;
+use App\Services\Personalisation\TasteService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -46,7 +46,7 @@ class RefreshStaleTastesJobTest extends TestCase
 
     private function refresh(int $limit = 10): void
     {
-        (new RefreshStaleTastesJob($limit))->handle(app(UserService::class));
+        (new RefreshStaleTastesJob($limit))->handle(app(TasteService::class));
     }
 
     private function wasRefreshed(?User $user = null): bool

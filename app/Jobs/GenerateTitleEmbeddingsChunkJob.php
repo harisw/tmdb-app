@@ -3,8 +3,8 @@
 namespace App\Jobs;
 
 use App\Models\Title;
-use App\Services\KnowledgeGraph\OpenAIEmbeddingService;
 use App\Services\KnowledgeGraph\TitleDocumentBuilder;
+use App\Services\Llm\OpenAIEmbeddingService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 

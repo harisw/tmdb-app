@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Domain\Enums\UserTitleList;
 use App\Models\Scopes\AvoidedKeywordScope;
 use App\Notifications\QueuedResetPassword;
 use App\Notifications\QueuedVerifyEmail;
@@ -149,6 +150,13 @@ class User extends Authenticatable implements MustVerifyEmail
         $this->notify(new QueuedResetPassword($token));
     }
 
+    public function sendVerificationEmailUnlessRecent(): void
+    {
+        if ($this->verificationEmailAvailableIn() === 0) {
+            $this->sendEmailVerificationNotification();
+        }
+    }
+
     public function verificationEmailAvailableIn(): int
     {
         $key = $this->verificationEmailThrottleKey();
@@ -207,6 +215,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public function avoidedKeywordIds(): array
     {
         return once(fn () => $this->avoidedKeywords()->pluck('keywords.id')->all());
+    }
+
+    /**
+     * @return BelongsToMany<Title, $this, UserTitleState>
+     */
+    public function titlesIn(UserTitleList $list): BelongsToMany
+    {
+        return $this->titles()->wherePivot($list->value, true);
     }
 
     /**

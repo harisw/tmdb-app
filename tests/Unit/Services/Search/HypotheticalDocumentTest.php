@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Services\Search;
 
-use App\Services\Search\HypotheticalDocument;
+use App\Data\DTOs\Search\HypotheticalDocument;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use UnexpectedValueException;

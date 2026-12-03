@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Services\TitleService;
+use App\Services\Ingestion\TitleService;
 use Artisan;
 use Exception;
 use Illuminate\Database\Seeder;

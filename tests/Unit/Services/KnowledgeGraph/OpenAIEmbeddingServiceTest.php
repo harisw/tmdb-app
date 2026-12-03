@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Services\KnowledgeGraph;
 
-use App\Services\KnowledgeGraph\OpenAIEmbeddingService;
+use App\Services\Llm\OpenAIEmbeddingService;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -61,5 +61,20 @@ class OpenAIEmbeddingServiceTest extends TestCase
         $this->expectException(\RuntimeException::class);
 
         app(OpenAIEmbeddingService::class)->embedBatch(['boom']);
+    }
+
+    public function test_throws_without_calling_openai_when_no_key_is_configured(): void
+    {
+        Http::fake();
+        config(['services.openai.key' => '']);
+
+        try {
+            app(OpenAIEmbeddingService::class)->embedBatch(['hello']);
+            $this->fail('Expected a RuntimeException.');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('OPENAI_API_KEY', $e->getMessage());
+        }
+
+        Http::assertNothingSent();
     }
 }

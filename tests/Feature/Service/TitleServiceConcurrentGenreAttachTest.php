@@ -7,7 +7,7 @@ use App\Domain\Enums\TitleType;
 use App\Models\Genre;
 use App\Models\Language;
 use App\Models\Title;
-use App\Services\TitleService;
+use App\Services\Ingestion\TitleService;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

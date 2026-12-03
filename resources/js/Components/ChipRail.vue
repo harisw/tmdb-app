@@ -11,6 +11,7 @@ const props = defineProps({
     active: { type: [String, Number], default: null },
     hrefKey: { type: String, default: null },
     swipeOnPhone: { type: Boolean, default: false },
+    label: { type: String, default: undefined },
 })
 
 const emit = defineEmits(['select'])
@@ -34,6 +35,7 @@ const formatCount = (count) => numberFormat.format(count)
          than loose text floating on the ambient background. -->
     <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-3 sm:p-4 2xl:p-6">
         <ul
+            :aria-label="label"
             class="flex gap-2 2xl:gap-3"
             :class="
                 swipeOnPhone ? 'no-scrollbar -mx-1 overflow-x-auto px-1 max-sm:flex-nowrap sm:flex-wrap' : 'flex-wrap'

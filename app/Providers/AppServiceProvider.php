@@ -2,17 +2,17 @@
 
 namespace App\Providers;
 
+use App\Domain\Enums\FeatureFlag;
 use App\Repositories\Contracts\PersonRepository;
 use App\Repositories\Contracts\TitlePersonRepository;
 use App\Repositories\EloquentPersonRepository;
 use App\Repositories\EloquentTitlePersonRepository;
 use App\Services\Database\QueryCounter;
-use App\Services\ProviderServices\ProviderCatalog;
-use App\Services\ProviderServices\StreamingAvailabilityService;
-use App\Services\ProviderServices\WatchmodeService;
-use App\Services\TitleService;
-use App\Services\TmdbApiService;
-use App\Utils\Enum\FeatureFlag;
+use App\Services\Ingestion\Providers\ProviderCatalog;
+use App\Services\Ingestion\Providers\StreamingAvailabilityService;
+use App\Services\Ingestion\Providers\WatchmodeService;
+use App\Services\Ingestion\TitleService;
+use App\Services\Ingestion\TmdbApiService;
 use Gate;
 use GuzzleHttp\Utils;
 use Http;

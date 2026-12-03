@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use App\Data\DTOs\ProviderData;
-use App\Services\ProviderServices\ProviderCatalogImporter;
+use App\Services\Ingestion\Providers\ProviderCatalogImporter;
 use Illuminate\Database\Seeder;
 
 class TmdbProviderSeeder extends Seeder

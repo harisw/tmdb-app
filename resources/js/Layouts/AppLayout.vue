@@ -12,7 +12,7 @@ import { useUiStore } from '../stores/ui.js'
 // Modals are hosted once here (not in Navbar) so any component can open them
 // through the ui store. Navbar just calls ui.openAuthModal().
 const ui = useUiStore()
-const { authModalOpen, authModalTab } = storeToRefs(ui)
+const { authModalOpen, authModalTab, authModalPrompt } = storeToRefs(ui)
 const page = usePage()
 
 watch(
@@ -40,7 +40,12 @@ watch(
             </main>
             <Toast />
 
-            <AuthModal :show="authModalOpen" :initial-tab="authModalTab" @close="ui.closeAuthModal" />
+            <AuthModal
+                :show="authModalOpen"
+                :initial-tab="authModalTab"
+                :prompt="authModalPrompt"
+                @close="ui.closeAuthModal"
+            />
         </div>
 
         <!-- Mobile-only sliding sidebar (Navbar's hamburger, `lg:hidden`, toggles

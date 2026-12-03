@@ -2,7 +2,7 @@
 
 namespace App\Domain\Enums;
 
-use App\Utils\Traits\EnumValues;
+use App\Domain\Enums\Concerns\EnumValues;
 
 /**
  * How cast is ranked before it's trimmed to the top N.

@@ -5,7 +5,7 @@ namespace Tests\Feature\Service;
 use App\Models\Genre;
 use App\Models\Language;
 use App\Models\Title;
-use App\Services\TitleService;
+use App\Services\Ingestion\TitleService;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;

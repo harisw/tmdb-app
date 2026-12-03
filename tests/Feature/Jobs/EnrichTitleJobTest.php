@@ -6,7 +6,7 @@ use App\Jobs\EnrichTitleJob;
 use App\Models\Country;
 use App\Models\Keyword;
 use App\Models\Title;
-use App\Services\TmdbApiService;
+use App\Services\Ingestion\TmdbApiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;

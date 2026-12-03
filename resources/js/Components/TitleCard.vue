@@ -24,7 +24,7 @@ const { target: card, onPointerMove, onPointerLeave } = usePointerTilt()
 </script>
 
 <template>
-    <div class="h-full [perspective:800px]">
+    <article :aria-label="item.name" class="h-full [perspective:800px]">
         <div
             ref="card"
             class="group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-xl bg-licorice shadow-xl ring-1 ring-white/5 transition-transform duration-200 ease-out [transform:translateY(var(--lift,0px))_rotateX(var(--tilt-x,0deg))_rotateY(var(--tilt-y,0deg))] has-[.card-open:focus-visible]:ring-2 has-[.card-open:focus-visible]:ring-glow-red motion-reduce:transition-none"
@@ -93,7 +93,7 @@ const { target: card, onPointerMove, onPointerLeave } = usePointerTilt()
             @confirm="resolveRating"
             @close="resolveRating(null)"
         />
-    </div>
+    </article>
 </template>
 
 <style scoped></style>

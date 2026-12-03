@@ -3,11 +3,11 @@
 namespace Tests\Feature\Service\Search;
 
 use App\Domain\Enums\CreditJob;
+use App\Exceptions\LlmUnavailableException;
 use App\Models\Genre;
 use App\Models\Keyword;
 use App\Models\Person;
 use App\Models\Title;
-use App\Services\Llm\LlmUnavailableException;
 use App\Services\Search\HypotheticalDocumentGenerator;
 use App\Services\Search\SearchDocumentBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;

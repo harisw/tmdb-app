@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasTitleCount;
 use Database\Factories\GenreFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
@@ -38,6 +39,8 @@ class Genre extends Model
 {
     /** @use HasFactory<GenreFactory> */
     use HasFactory;
+
+    use HasTitleCount;
 
     protected $guarded = [];
 

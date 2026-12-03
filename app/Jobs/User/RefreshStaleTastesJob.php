@@ -4,7 +4,7 @@ namespace App\Jobs\User;
 
 use App\Models\User;
 use App\Models\UserTitleState;
-use App\Services\UserService;
+use App\Services\Personalisation\TasteService;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -18,7 +18,7 @@ class RefreshStaleTastesJob implements ShouldQueue
 
     public function __construct(private readonly int $limit = 10) {}
 
-    public function handle(UserService $userService): void
+    public function handle(TasteService $tastes): void
     {
         $userIds = UserTitleState::query()
             ->leftJoin('user_tastes', 'user_tastes.user_id', '=', 'user_title_states.user_id')
@@ -32,6 +32,6 @@ class RefreshStaleTastesJob implements ShouldQueue
 
         Log::info("Refreshing tastes for {$userIds->count()} users");
 
-        User::whereKey($userIds)->each(fn (User $user) => $userService->computeUserTaste($user));
+        User::whereKey($userIds)->each(fn (User $user) => $tastes->recompute($user));
     }
 }

@@ -5,7 +5,7 @@ namespace Tests\Feature\Http\Controllers;
 use App\Models\Title;
 use App\Models\User;
 use App\Models\UserTitleState;
-use App\Services\UserService;
+use App\Services\Personalisation\TasteService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -113,7 +113,7 @@ class HomeControllerTest extends TestCase
     public function test_index_is_not_personalised_while_the_taste_lacks_signal(): void
     {
         $user = User::factory()->create();
-        app(UserService::class)->computeUserTaste($user);
+        app(TasteService::class)->recompute($user);
 
         $this->actingAs($user)
             ->get('/')
@@ -131,7 +131,7 @@ class HomeControllerTest extends TestCase
         foreach ([$liked, $alsoLiked] as $title) {
             UserTitleState::factory()->create(['user_id' => $user->id, 'title_id' => $title->id, 'liked' => true]);
         }
-        app(UserService::class)->computeUserTaste($user);
+        app(TasteService::class)->recompute($user);
         DB::enableQueryLog();
 
         $this->actingAs($user)

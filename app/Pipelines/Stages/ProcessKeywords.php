@@ -5,7 +5,7 @@ namespace App\Pipelines\Stages;
 use App\Data\Contexts\EnrichmentContext;
 use App\Data\DTOs\TmdbApi\TmdbKeywordData;
 use App\Models\Keyword;
-use App\Services\TmdbApiService;
+use App\Services\Ingestion\TmdbApiService;
 use Closure;
 use Illuminate\Support\Collection;
 

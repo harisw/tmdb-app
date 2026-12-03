@@ -96,7 +96,7 @@ const isAuthenticated = computed(() => !!user.value)
                         <span class="text-3xl 2xl:text-5xl font-semibold text-madder tracking-tight">Chill</span>
                     </Link>
 
-                    <div class="relative flex bg-white/10 rounded-full p-1">
+                    <div role="group" aria-label="Title type" class="relative flex bg-white/10 rounded-full p-1">
                         <div
                             class="absolute inset-y-1 left-1 w-[calc((100%-8px)/3)] bg-madder rounded-full transition-transform duration-200 ease-in-out"
                             :style="{ transform: `translateX(calc(${pillIndex} * 100%))` }"
@@ -104,6 +104,8 @@ const isAuthenticated = computed(() => !!user.value)
                         <button
                             v-for="opt in typeOptions"
                             :key="opt.value"
+                            type="button"
+                            :aria-pressed="titleType === opt.value"
                             class="relative z-10 flex-1 px-3 py-0.5 text-xs 2xl:text-sm font-medium transition-colors duration-200 cursor-pointer"
                             :class="titleType === opt.value ? 'text-white' : 'text-white/60 hover:text-white/90'"
                             @click="setTitleType(opt.value)"

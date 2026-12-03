@@ -43,6 +43,12 @@ The default Laravel setup uses SQLite in-memory for tests (`DB_CONNECTION=sqlite
 docker exec -it <postgres-container> psql -U user -d tmdb -c "CREATE DATABASE tmdb_test;"
 ```
 
+**E2E database:** the Playwright suite uses a separate `tmdb_e2e` database, created by the same init script on a new volume. On an existing volume:
+
+```bash
+docker exec -it <postgres-container> psql -U user -d tmdb -c "CREATE DATABASE tmdb_e2e;"
+```
+
 **CI (GitHub Actions):** a PostgreSQL service container spins up automatically per run — no external database needed. See `.github/workflows/deploy.yml`.
 
 ---
@@ -232,3 +238,30 @@ services:
 The `--health-cmd pg_isready` options make the job wait until PostgreSQL is ready before running tests, preventing flaky "connection refused" failures.
 
 Environment variables passed directly to the test step override `phpunit.xml`, so the same test configuration works locally (pointing at Docker) and in CI (pointing at the service container) without modification.
+
+---
+
+## End-to-end tests (Playwright)
+
+```bash
+npx playwright install chromium   # once per machine
+npm run build                     # the E2E server serves built assets
+npm run test:e2e                  # all specs, headless Chromium
+npx playwright test --ui          # pick and watch specs interactively
+npx playwright show-report        # trace, screenshot and video of failures
+```
+
+`npm run test:e2e` starts `php artisan serve --port=8010` with `APP_ENV=e2e`, so Laravel reads `.env.e2e`, never your `.env`. Global setup runs `migrate` and `db:seed --class=E2eSeeder` against `tmdb_e2e`. Both are idempotent: the suite reruns against the same database without a reset, and nothing ever wipes it. If a local server is already listening on :8010, Playwright reuses it.
+
+Layout:
+
+| Path                                | Holds                                                                                                        |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `tests/e2e/*.spec.js`               | Journeys, grouped by area (browse, search, account, library, discovery)                                      |
+| `tests/e2e/fixtures/catalogue.json` | The seeded catalogue; `E2eSeeder` writes it, the specs read it                                               |
+| `tests/e2e/support/fixtures.js`     | `test` with network isolation, the page-error guard, and the `user` / `signedIn` / `unverifiedUser` fixtures |
+| `tests/e2e/support/catalogue.js`    | Facts derived from the catalogue (titles in a genre, the newest title, tag count)                            |
+| `tests/e2e/support/mailbox.js`      | `linkInLatestMail(email, path)`: the link from the newest mail to that address in `storage/logs/mail.log`    |
+| `tests/e2e/support/artisan.js`      | Runs Artisan with `APP_ENV=e2e`; `createUser()` wraps `E2eUserSeeder`                                        |
+
+In CI the `e2e` job builds the frontend, installs Chromium and runs the suite against a fresh pgvector container. It uploads `playwright-report/` and `test-results/` as an artifact; download it and run `npx playwright show-trace <trace.zip>` to replay a failure step by step.

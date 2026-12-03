@@ -8,6 +8,7 @@
             <p class="mt-1.5 text-sm 2xl:text-base text-white/60">Most used tags first.</p>
 
             <ChipRail
+                label="Tags"
                 class="mt-5 2xl:mt-7"
                 :items="tagItems"
                 item-key="slug"
@@ -58,6 +59,7 @@ import ChipRail from '../Components/ChipRail.vue'
 
 const props = defineProps({
     tags: Object,
+    tagPageSize: { type: Number, required: true },
     titles: Object,
     // The keyword resolved from ?tag= server-side, so a shared or reloaded URL
     // lands on the same selection instead of an empty page.
@@ -66,8 +68,7 @@ const props = defineProps({
 
 const selectedTag = ref(props.selected)
 const loadingTags = ref(false)
-const hasMoreTags = ref(true)
-const tagOffset = ref(15)
+const hasMoreTags = ref(props.tags.length >= props.tagPageSize)
 const tagItems = ref([...props.tags])
 
 function itemOnClick(item) {
@@ -81,23 +82,18 @@ function loadMoreTags() {
     if (!hasMoreTags.value) return
 
     loadingTags.value = true
-    tagOffset.value += 35
 
     router.get(
         window.location.pathname,
-        { tagOffset: tagOffset.value },
+        { tagOffset: tagItems.value.length },
         {
             preserveScroll: true,
             preserveState: true,
             only: ['tags'],
             onSuccess: (page) => {
                 const newTags = page.props.tags
-                if (!newTags) {
-                    hasMoreTags.value = false
-                    return
-                }
-
                 tagItems.value.push(...newTags)
+                hasMoreTags.value = newTags.length >= props.tagPageSize
             },
             onFinish: () => (loadingTags.value = false),
         }

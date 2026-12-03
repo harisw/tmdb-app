@@ -5,7 +5,7 @@ namespace App\Jobs;
 use App\Jobs\Middleware\MeasureDatabaseCost;
 use App\Models\Title;
 use App\Models\TitleSearchEmbedding;
-use App\Services\KnowledgeGraph\OpenAIEmbeddingService;
+use App\Services\Llm\OpenAIEmbeddingService;
 use App\Services\Search\SearchDocumentBuilder;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;

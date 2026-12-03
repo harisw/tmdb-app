@@ -44,6 +44,24 @@ class KeywordControllerTest extends TestCase
             );
     }
 
+    public function test_tags_page_pages_through_used_keywords_by_offset(): void
+    {
+        Keyword::factory()->create(['count' => 0]);
+        $keywords = Keyword::factory(3)->sequence(fn ($sequence) => ['count' => 30 - $sequence->index])->create();
+
+        $this->get('/tags?tagOffset=2')
+            ->assertInertia(fn ($page) => $page
+                ->where('tagPageSize', 50)
+                ->has('tags', 1)
+                ->where('tags.0.id', $keywords[2]->id)
+            );
+    }
+
+    public function test_tags_page_rejects_a_negative_offset(): void
+    {
+        $this->get('/tags?tagOffset=-1')->assertSessionHasErrors('tagOffset');
+    }
+
     public function test_show_cursor_pages_through_titles_added_at_the_same_time_without_skips_or_repeats(): void
     {
         $keyword = Keyword::factory()->create(['slug' => 'heist', 'count' => 35]);

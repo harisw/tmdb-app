@@ -6,7 +6,7 @@ use App\Domain\Enums\TitleType;
 use App\Jobs\Middleware\MeasureDatabaseCost;
 use App\Jobs\SyncTitlePopularityJob;
 use App\Models\Title;
-use App\Services\TmdbApiService;
+use App\Services\Ingestion\TmdbApiService;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;

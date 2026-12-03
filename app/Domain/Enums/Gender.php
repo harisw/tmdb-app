@@ -2,7 +2,7 @@
 
 namespace App\Domain\Enums;
 
-use App\Utils\Traits\EnumValues;
+use App\Domain\Enums\Concerns\EnumValues;
 
 /**
  * TMDB encodes gender as an integer on every person node. Storing that raw int

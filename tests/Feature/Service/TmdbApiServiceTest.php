@@ -3,7 +3,7 @@
 namespace Tests\Feature\Service;
 
 use App\Domain\Enums\TitleType;
-use App\Services\TmdbApiService;
+use App\Services\Ingestion\TmdbApiService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;

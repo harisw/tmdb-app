@@ -3,7 +3,9 @@
 namespace Tests\Feature\Http\Controllers\Auth;
 
 use App\Models\User;
+use App\Notifications\QueuedVerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
@@ -82,6 +84,38 @@ class LoginControllerTest extends TestCase
             ->assertRedirect(route('verification.notice'));
 
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_unverified_sign_in_sends_a_fresh_verification_email(): void
+    {
+        Notification::fake();
+        $user = User::factory()->unverified()->create();
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password']);
+
+        Notification::assertSentToTimes($user, QueuedVerifyEmail::class, 1);
+    }
+
+    public function test_unverified_sign_in_sends_no_email_while_the_last_one_is_cooling_down(): void
+    {
+        Notification::fake();
+        $user = User::factory()->unverified()->create();
+        $user->sendEmailVerificationNotification();
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect(route('verification.notice'));
+
+        Notification::assertSentToTimes($user, QueuedVerifyEmail::class, 1);
+    }
+
+    public function test_verified_sign_in_sends_no_verification_email(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password']);
+
+        Notification::assertNothingSentTo($user);
     }
 
     public function test_signing_in_from_a_page_returns_to_that_page(): void

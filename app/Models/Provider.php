@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasTitleCount;
 use Database\Factories\ProviderFactory;
 use GeneaLabs\LaravelModelCaching\CachedModel;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -50,6 +51,8 @@ class Provider extends CachedModel
 {
     /** @use HasFactory<ProviderFactory> */
     use HasFactory;
+
+    use HasTitleCount;
 
     protected $fillable = [
         'slug',

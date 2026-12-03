@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Service\Database;
 
-use App\Services\Database\BenchmarkComparison;
+use App\Data\DTOs\Database\BenchmarkComparison;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 

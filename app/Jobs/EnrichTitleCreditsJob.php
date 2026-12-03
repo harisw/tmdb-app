@@ -3,8 +3,8 @@
 namespace App\Jobs;
 
 use App\Models\Title;
-use App\Services\TmdbApiService;
-use App\Services\TmdbCredits\TmdbCreditService;
+use App\Services\Ingestion\Credits\TmdbCreditService;
+use App\Services\Ingestion\TmdbApiService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\RateLimited;
