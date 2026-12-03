@@ -3,6 +3,7 @@
 namespace App\Services\KnowledgeGraph;
 
 use App\Data\Contexts\ViewerContext;
+use App\Http\Resources\GraphNodeResource;
 use App\Models\Title;
 use App\Models\TitleSimilarity;
 use Illuminate\Database\Eloquent\Builder;
@@ -117,7 +118,7 @@ class ConstellationService
             'seed' => $seed->id,
             'seedIndex' => $seedIndex,
             'seedCount' => $seeds->count(),
-            'nodes' => $nodes->map(fn (Title $title) => [...$title->toGraphNode(), 'hop' => $hops[$title->id]])
+            'nodes' => $nodes->map(fn (Title $title) => [...GraphNodeResource::make($title)->resolve(), 'hop' => $hops[$title->id]])
                 ->values()
                 ->all(),
             'links' => $links->values()->all(),

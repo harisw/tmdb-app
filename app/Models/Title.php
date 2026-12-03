@@ -2,17 +2,14 @@
 
 namespace App\Models;
 
-use App\Data\Contexts\ViewerContext;
 use App\Domain\Enums\CreditJob;
 use App\Domain\Enums\TitleSort;
 use App\Domain\Enums\TitleType;
-use App\Helpers\DateTimeHelper;
 use App\Models\Scopes\AvoidedKeywordScope;
 use App\Models\Scopes\TitleTypeScope;
 use Database\Factories\TitleFactory;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -32,7 +29,7 @@ use Spatie\SchemalessAttributes\Casts\SchemalessAttributes;
  * @property string $status
  * @property Carbon|null $release_date
  * @property int $revenue
- * @property string $runtime
+ * @property int|null $runtime
  * @property string|null $backdrop_path
  * @property string|null $imdb_id
  * @property string|null $overview
@@ -128,55 +125,18 @@ class Title extends Model
         )->first();
     }
 
-    public const IMG_SMALL_URL = 'w300';
-
-    public const IMG_MEDIUM_URL = 'w780';
-
-    public const IMG_LARGE_URL = 'w1280';
-
-    private const BACKDROP_PLACEHOLDER = '/backdrop-placeholder.svg';
-
-    private const POSTER_PLACEHOLDER = '/poster-placeholder.svg';
-
     protected $guarded = [];
 
     protected $hidden = ['embedding'];
 
     protected $casts = [
-        'runtime' => 'string',
+        'runtime' => 'integer',
         'release_date' => 'datetime:Y',
         'rating' => 'float',
         'type' => TitleType::class,
         'similarities_materialized_at' => 'datetime',
         'extra_attributes' => SchemalessAttributes::class,
     ];
-
-    public function getRuntimeAttribute(int|string|null $value): ?string
-    {
-        return $this->type === TitleType::MOVIE ? DateTimeHelper::minutesToHours($value) : null;
-    }
-
-    /**
-     * @return Attribute<string, never>
-     */
-    public function posterPath(): Attribute
-    {
-        return Attribute::make(
-            get: fn (?string $val) => $val ? config('services.tmdb.img_url').self::IMG_SMALL_URL.$val
-                : self::POSTER_PLACEHOLDER
-        );
-    }
-
-    /**
-     * @return Attribute<string, never>
-     */
-    public function backdropPath(): Attribute
-    {
-        return Attribute::make(
-            get: fn (?string $val) => $val ? config('services.tmdb.img_url').self::IMG_LARGE_URL.$val
-                : self::BACKDROP_PLACEHOLDER
-        );
-    }
 
     /**
      * @return Builder<Title>
@@ -187,16 +147,12 @@ class Title extends Model
     }
 
     /**
-     * A listing of titles: detail relations eager-loaded, newest first.
-     * Works on the model (`Title::listing()`) and on relations
-     * (`$genre->titles()->listing()`).
-     *
      * @param  Builder<Title>  $query
      * @return Builder<Title>
      */
-    public function scopeListing(Builder $query): Builder
+    public function scopeNewestFirst(Builder $query): Builder
     {
-        return $query->with(self::detailRelations())->latest('titles.created_at')->orderByDesc('titles.id');
+        return $query->latest('titles.created_at')->orderByDesc('titles.id');
     }
 
     /**
@@ -289,22 +245,6 @@ class Title extends Model
     }
 
     /**
-     * @return array{id: int, slug: string, name: string, poster_path: string, year: ?string, rating: mixed, type: string}
-     */
-    public function toGraphNode(): array
-    {
-        return [
-            'id' => $this->id,
-            'slug' => $this->slug,
-            'name' => $this->name,
-            'poster_path' => $this->poster_path,
-            'year' => $this->release_date?->format('Y'),
-            'rating' => $this->rating,
-            'type' => $this->type->value,
-        ];
-    }
-
-    /**
      * @return BelongsToMany<self, $this, TitleSimilarity>
      */
     public function similarTitles(): BelongsToMany
@@ -388,39 +328,5 @@ class Title extends Model
     public function crew(): HasMany
     {
         return $this->credits()->whereNot('job', CreditJob::CAST);
-    }
-
-    /**
-     * @return array<int|string, mixed>
-     */
-    public static function detailRelations(): array
-    {
-        $viewer = ViewerContext::current() ?? new ViewerContext;
-        $countryId = $viewer->countryId;
-
-        $relations = ['genres', 'keywords', 'titleProviders' => function ($q) use ($countryId) {
-            $q->when($countryId, function ($q) use ($countryId) {
-                $q->where('country_id', $countryId);
-            })->with('provider')->uniqueByProvider();
-        }];
-
-        if ($userId = $viewer->user?->id) {
-            $relations['userState'] = fn ($q) => $q->where('user_id', $userId);
-        }
-
-        return $relations;
-    }
-
-    /**
-     * @return array<int|string, mixed>
-     */
-    public static function cardRelations(): array
-    {
-        $relations = array_filter(self::detailRelations(), fn ($relation) => ! in_array($relation, ['genres', 'keywords'], true));
-
-        return [
-            'genres' => fn ($q) => $q->select(['genres.id', 'genres.slug', 'genres.name']),
-            ...$relations,
-        ];
     }
 }

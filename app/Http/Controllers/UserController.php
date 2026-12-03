@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Data\Contexts\ViewerContext;
 use App\Data\DTOs\UserTitleEventData;
 use App\Domain\Enums\UserTitleList;
 use App\Http\Requests\PostTitleEventRequest;
 use App\Http\Resources\TitleResource;
 use App\Http\Resources\UserTitleStateResource;
+use App\Services\Catalog\TitleRelations;
 use App\Services\TitleInteractionService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -21,7 +23,7 @@ class UserController extends Controller
         ));
     }
 
-    public function titleLists(Request $req): Response
+    public function titleLists(Request $req, ViewerContext $viewer): Response
     {
         $user = $req->user();
 
@@ -32,7 +34,8 @@ class UserController extends Controller
             'titles' => TitleResource::collection(
                 $user->titles()
                     ->wherePivot($list->value, true)
-                    ->listing()
+                    ->with(TitleRelations::detail($viewer))
+                    ->newestFirst()
                     ->take(self::PAGINATE_SIZE)
                     ->get()
             )->resolve(),
@@ -43,7 +46,7 @@ class UserController extends Controller
         ]);
     }
 
-    public function showTitleList(Request $req, UserTitleList $type): Response
+    public function showTitleList(Request $req, UserTitleList $type, ViewerContext $viewer): Response
     {
         return Inertia::render('TitleByUserList', [
             'list' => [
@@ -54,7 +57,8 @@ class UserController extends Controller
                 $req->user()
                     ->titles()
                     ->wherePivot($type->value, true)
-                    ->listing()
+                    ->with(TitleRelations::detail($viewer))
+                    ->newestFirst()
                     ->cursorPaginate(self::PAGINATE_SIZE)
             ),
         ]);
