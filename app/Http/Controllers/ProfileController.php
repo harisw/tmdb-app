@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SettingsRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Models\Keyword;
 use App\Models\User;
 use App\Services\Accounts\UserService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -15,12 +15,8 @@ class ProfileController extends Controller
 {
     private const KEYWORD_RESULTS_LIMIT = 12;
 
-    public function edit(Request $req): Response
+    public function edit(SettingsRequest $req): Response
     {
-        $req->validate([
-            'tag_query' => ['nullable', 'string', 'max:50'],
-        ]);
-
         return Inertia::render('Settings', [
             'avoidedKeywords' => fn () => $req->user()
                 ->avoidedKeywords()
@@ -28,7 +24,7 @@ class ProfileController extends Controller
                 ->get(['keywords.id', 'keywords.slug', 'keywords.name', 'keywords.count']),
             'maxAvoidedKeywords' => User::MAX_AVOIDED_KEYWORDS,
             'keywordResults' => Inertia::optional(function () use ($req) {
-                $query = $req->string('tag_query')->trim()->toString();
+                $query = $req->tagQuery();
 
                 return [
                     'query' => $query,

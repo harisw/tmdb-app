@@ -3,19 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\OnboardingRequest;
+use App\Http\Requests\OnboardingRoundRequest;
 use App\Http\Resources\TitleResource;
 use App\Services\Personalisation\OnboardingService;
 use App\Services\Personalisation\RecommendationService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class OnboardingController extends Controller
 {
-    public function show(Request $request, RecommendationService $recommendations): Response
+    public function show(OnboardingRoundRequest $request, RecommendationService $recommendations): Response
     {
-        $round = max(0, $request->integer('round')) % RecommendationService::ONBOARDING_ROUNDS;
+        $round = $request->round();
 
         return Inertia::render('Onboarding', [
             'titles' => Inertia::defer(fn () => TitleResource::collection($recommendations->onboardingTitles($round))),

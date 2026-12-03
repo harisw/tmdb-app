@@ -20,11 +20,7 @@ class ProviderController extends Controller
 
     public function index(ViewerContext $viewer, TitleBrowseService $browse): Response
     {
-        $providers = Provider::query()
-            ->where('count', '>', 0)
-            ->orderByDesc('count')
-            ->orderBy('name')
-            ->get(['id', 'slug', 'name', 'img_logo', 'count']);
+        $providers = Provider::mostUsed()->get(['id', 'slug', 'name', 'img_logo', 'count']);
 
         $featured = $providers->take(self::FEATURED_COUNT);
         $rows = $browse->popularByProvider($featured, $viewer, self::ROW_SIZE);

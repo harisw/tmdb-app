@@ -18,10 +18,7 @@ class GenreController extends Controller
 
     public function index(ViewerContext $viewer, TitleBrowseService $browse): Response
     {
-        $genres = Genre::query()
-            ->where('count', '>', 0)
-            ->orderByDesc('count')
-            ->get();
+        $genres = Genre::mostUsed()->get();
 
         $rows = $browse->popularByGenre($genres, $viewer, self::ROW_SIZE);
 

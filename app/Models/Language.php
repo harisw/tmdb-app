@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasTitleCount;
 use Database\Factories\LanguageFactory;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -31,6 +32,8 @@ class Language extends Model
 {
     /** @use HasFactory<LanguageFactory> */
     use HasFactory;
+
+    use HasTitleCount;
 
     protected $fillable = [
         'id',

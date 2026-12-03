@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\GraphNeighboursRequest;
 use App\Http\Requests\TitleGraphRequest;
 use App\Http\Resources\GraphLinkResource;
 use App\Http\Resources\GraphNodeResource;
 use App\Services\KnowledgeGraph\ConstellationService;
 use App\Services\KnowledgeGraph\GraphService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -36,11 +36,9 @@ class TitleGraphController extends Controller
      * One level of neighbours for a title, as {node, nodes, links}. Called on
      * initial load and again for each node the user expands.
      */
-    public function neighbors(Request $request, GraphService $graph): JsonResponse
+    public function neighbors(GraphNeighboursRequest $request, GraphService $graph): JsonResponse
     {
-        $request->validate(['title_slug' => ['required', 'string']]);
-
-        $title = $graph->root($request->query('title_slug'));
+        $title = $graph->root($request->slug());
         $neighbours = $graph->neighbours($title, self::LIMIT);
 
         return response()->json([

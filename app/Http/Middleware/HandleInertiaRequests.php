@@ -46,13 +46,13 @@ class HandleInertiaRequests extends Middleware
     {
         return array_merge(parent::share($request), [
             'topGenres' => Cache::remember('top-genres', 7200, static function () {
-                return Genre::orderByDesc('count')->take(7)->get()->toArray();
+                return Genre::mostUsed()->take(7)->get()->toArray();
             }),
             'countries' => Cache::rememberForever('countries', static function () {
                 return Country::orderBy('name')->get()->toArray();
             }),
             'topProviders' => Cache::remember('top-providers', 7200, static function () {
-                return Provider::orderByDesc('count')->take(7)->get()->toArray();
+                return Provider::mostUsed()->take(7)->get()->toArray();
             }),
             'base_url' => [
                 'logo' => config('services.tmdb.img_url').'original',

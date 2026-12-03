@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasTitleCount;
 use Database\Factories\KeywordFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -40,6 +41,8 @@ class Keyword extends Model
 {
     /** @use HasFactory<KeywordFactory> */
     use HasFactory;
+
+    use HasTitleCount;
 
     protected $guarded = [];
 

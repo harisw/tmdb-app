@@ -19,6 +19,8 @@ class SearchController extends Controller
 {
     private const SEARCH_LIMIT = 10;
 
+    private const TAG_MIN_TITLES = 100;
+
     public function __construct(private readonly TitleSearchService $search) {}
 
     public function search(QuickSearchRequest $request, ViewerContext $viewer): JsonResponse
@@ -36,9 +38,9 @@ class SearchController extends Controller
     public function searchAll(SearchTitlesRequest $request, ViewerContext $viewer): Response
     {
         return Inertia::render('TitleSearchAll', [
-            'genres' => Genre::orderByDesc('count')->get(),
-            'languages' => Language::orderByDesc('count')->get(),
-            'tags' => Keyword::where('count', '>', 100)->orderByDesc('count')->get(),
+            'genres' => Genre::mostUsed()->get(),
+            'languages' => Language::mostUsed()->get(),
+            'tags' => Keyword::mostUsed(self::TAG_MIN_TITLES)->get(),
             'titles' => $request->hasFilters()
                 ? TitleResource::collection($this->search->browse($request->filters())
                     ->with(TitleRelations::detail($viewer))
