@@ -2,13 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Data\DTOs\UserTitleEventData;
-use App\Domain\Enums\TitleEventType;
 use App\Http\Requests\OnboardingRequest;
 use App\Http\Resources\TitleResource;
+use App\Services\Personalisation\OnboardingService;
 use App\Services\Personalisation\RecommendationService;
-use App\Services\Personalisation\TasteService;
-use App\Services\Personalisation\TitleInteractionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -28,19 +25,9 @@ class OnboardingController extends Controller
         ]);
     }
 
-    public function store(OnboardingRequest $request, TitleInteractionService $interactions, TasteService $tastes): RedirectResponse
+    public function store(OnboardingRequest $request, OnboardingService $onboarding): RedirectResponse
     {
-        $user = $request->user();
-
-        foreach ($request->validated('title_ids') as $titleId) {
-            $interactions->record(UserTitleEventData::from([
-                'title_id' => $titleId,
-                'type' => TitleEventType::LIKE->value,
-                'value' => null,
-            ])->setUser($user));
-        }
-
-        $tastes->recompute($user);
+        $onboarding->complete($request->user(), $request->validated('title_ids'));
 
         return redirect('/');
     }

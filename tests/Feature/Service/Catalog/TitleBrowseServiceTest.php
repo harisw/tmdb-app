@@ -1,0 +1,64 @@
+<?php
+
+namespace Tests\Feature\Service\Catalog;
+
+use App\Data\Contexts\ViewerContext;
+use App\Models\Genre;
+use App\Models\Provider;
+use App\Models\Title;
+use App\Models\TitleProvider;
+use App\Services\Catalog\TitleBrowseService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
+use Tests\TestCase;
+
+class TitleBrowseServiceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private TitleBrowseService $browse;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Bus::fake();
+        $this->browse = app(TitleBrowseService::class);
+    }
+
+    public function test_popular_by_genre_keeps_the_most_popular_titles_of_each_genre(): void
+    {
+        [$drama, $comedy] = Genre::factory(2)->create();
+        $titles = collect([10, 30, 20])->map(fn (int $popularity) => Title::factory()->create(['popularity' => $popularity]));
+        $drama->titles()->attach($titles->pluck('id'));
+        $comedy->titles()->attach($titles[0]->id);
+
+        $rows = $this->browse->popularByGenre(collect([$drama, $comedy]), new ViewerContext, 2);
+
+        $this->assertSame([$titles[1]->id, $titles[2]->id], $rows[$drama->id]->pluck('id')->all());
+        $this->assertSame([$titles[0]->id], $rows[$comedy->id]->pluck('id')->all());
+    }
+
+    public function test_popular_by_provider_keeps_the_most_popular_titles_of_each_provider(): void
+    {
+        $netflix = Provider::factory()->create();
+        $empty = Provider::factory()->create();
+        $titles = collect([10, 30, 20])->map(fn (int $popularity) => Title::factory()->create(['popularity' => $popularity]));
+        $titles->each(fn (Title $title) => TitleProvider::factory()->create(['title_id' => $title->id, 'provider_id' => $netflix->id]));
+
+        $rows = $this->browse->popularByProvider(collect([$netflix, $empty]), new ViewerContext, 2);
+
+        $this->assertSame([$titles[1]->id, $titles[2]->id], $rows[$netflix->id]->pluck('id')->all());
+        $this->assertTrue($rows[$empty->id]->isEmpty());
+    }
+
+    public function test_on_provider_lists_each_title_once(): void
+    {
+        $provider = Provider::factory()->create();
+        $title = Title::factory()->create();
+        TitleProvider::factory(2)->create(['title_id' => $title->id, 'provider_id' => $provider->id]);
+        Title::factory()->create();
+
+        $this->assertSame([$title->id], $this->browse->onProvider($provider)->pluck('titles.id')->all());
+    }
+}

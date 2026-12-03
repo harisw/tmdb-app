@@ -5,7 +5,9 @@ namespace App\Services\Personalisation;
 use App\Data\DTOs\UserTitleEventData;
 use App\Domain\Enums\TitleEventType;
 use App\Models\TitleInteractionEvent;
+use App\Models\User;
 use App\Models\UserTitleState;
+use Illuminate\Support\Facades\DB;
 
 class TitleInteractionService
 {
@@ -13,17 +15,15 @@ class TitleInteractionService
      * Record an interaction: append it to the event log and sync the derived
      * UserTitleState row that the read model serves from.
      */
-    public function record(UserTitleEventData $data): UserTitleState
+    public function record(User $user, UserTitleEventData $data): UserTitleState
     {
-        $state = $this->createOrUpdateState($this->createEvent($data));
-
-        return $state;
+        return DB::transaction(fn (): UserTitleState => $this->createOrUpdateState($this->createEvent($user, $data)));
     }
 
-    public function createEvent(UserTitleEventData $data): TitleInteractionEvent
+    public function createEvent(User $user, UserTitleEventData $data): TitleInteractionEvent
     {
         return TitleInteractionEvent::create([
-            'user_id' => $data->getUser()->id,
+            'user_id' => $user->id,
             'title_id' => $data->title_id,
             'event_type' => $data->type,
             'value' => $data->value,

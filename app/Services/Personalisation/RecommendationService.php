@@ -10,6 +10,7 @@ use App\Models\Title;
 use App\Models\UserTaste;
 use App\Models\UserTitleState;
 use App\Services\Catalog\TitleRelations;
+use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +39,23 @@ class RecommendationService
             ->get()
             ->unique('id')
             ->values();
+    }
+
+    public function isPersonalisedFor(ViewerContext $viewer): bool
+    {
+        return $viewer->user?->taste?->taste !== null;
+    }
+
+    /**
+     * @return Paginator<int, Title>|CursorPaginator<int, Title>
+     */
+    public function homeFeed(ViewerContext $viewer, int $perPage): Paginator|CursorPaginator
+    {
+        $taste = $viewer->user?->taste;
+
+        return $taste?->taste !== null
+            ? $this->recommendedTitles($taste, $viewer, $perPage)
+            : Title::with(TitleRelations::detail($viewer))->sorted(TitleSort::POPULAR)->cursorPaginate($perPage);
     }
 
     /**

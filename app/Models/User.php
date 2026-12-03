@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Domain\Enums\UserTitleList;
 use App\Models\Scopes\AvoidedKeywordScope;
 use App\Notifications\QueuedResetPassword;
 use App\Notifications\QueuedVerifyEmail;
@@ -207,6 +208,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public function avoidedKeywordIds(): array
     {
         return once(fn () => $this->avoidedKeywords()->pluck('keywords.id')->all());
+    }
+
+    /**
+     * @return BelongsToMany<Title, $this, UserTitleState>
+     */
+    public function titlesIn(UserTitleList $list): BelongsToMany
+    {
+        return $this->titles()->wherePivot($list->value, true);
     }
 
     /**

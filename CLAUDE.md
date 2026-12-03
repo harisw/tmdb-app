@@ -89,6 +89,8 @@ Enums live in `app/Domain/Enums`. Dependency rules, enforced by `tests/Feature/A
 - Models never read `request()` or `auth()`.
 - Modules call each other through public service methods; sharing models is fine.
 
+Controllers stay thin: authorize, validate through a FormRequest, make one call into a module, wrap the result in a Resource, pick the Inertia page. A single trivial Eloquent query (a dropdown list, a paginated relation) may stay; a branch, a business rule, a join or a second query moves into the module. Services return a `Builder` when the caller paginates, so page size, `TitleRelations` eager loads and the response stay in the controller; a service runs the query itself only when it must (a `SET LOCAL` transaction, grouping rows). Don't add a service that only forwards a call.
+
 ### TMDB ingestion
 
 Scheduled in `routes/console.php`, not user-triggered. `FetchTitlesJob` is an abstract pager subclassed by `FetchTrending/Popular/UpcomingTitlesJob`; it walks a paginated TMDB feed until it has inserted `$limit` *new* titles, so it reaches deeper as the catalogue fills. Rows land via `TitleService::insertRow()`, then `EnrichTitle*Job`s backfill credits, providers and knowledge-graph data on the `enrichment` queue.

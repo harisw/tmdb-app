@@ -18,9 +18,7 @@ class UserController extends Controller
 {
     public function postTitleEvent(PostTitleEventRequest $req, TitleInteractionService $service): UserTitleStateResource
     {
-        return new UserTitleStateResource($service->record(
-            UserTitleEventData::from($req)->setUser($req->user())
-        ));
+        return new UserTitleStateResource($service->record($req->user(), UserTitleEventData::from($req->validated())));
     }
 
     public function titleLists(Request $req, ViewerContext $viewer): Response
@@ -32,8 +30,7 @@ class UserController extends Controller
             'name' => $list->toName(),
             'url' => $list->toUrl(),
             'titles' => TitleResource::collection(
-                $user->titles()
-                    ->wherePivot($list->value, true)
+                $user->titlesIn($list)
                     ->with(TitleRelations::detail($viewer))
                     ->newestFirst()
                     ->take(self::PAGINATE_SIZE)
@@ -55,8 +52,7 @@ class UserController extends Controller
             ],
             'titles' => TitleResource::collection(
                 $req->user()
-                    ->titles()
-                    ->wherePivot($type->value, true)
+                    ->titlesIn($type)
                     ->with(TitleRelations::detail($viewer))
                     ->newestFirst()
                     ->cursorPaginate(self::PAGINATE_SIZE)

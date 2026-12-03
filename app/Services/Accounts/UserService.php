@@ -70,6 +70,15 @@ class UserService
         $user->update(['country_id' => Country::where('iso2', $iso2)->value('id')]);
     }
 
+    public function updateProfile(User $user, string $username, string $countryIso2, string $avatarStyle): void
+    {
+        $user->username = $username;
+        $user->country_id = Country::where('iso2', $countryIso2)->value('id');
+        $user->extra_attributes->set('avatar.style', $avatarStyle);
+        $user->extra_attributes->set('avatar.seed', $username);
+        $user->save();
+    }
+
     /**
      * @return array{username: string, extra_attributes: array{avatar: array{seed: string, style: string}}}
      */

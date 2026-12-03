@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Country;
+use App\Http\Requests\UpdateProfileRequest;
 use App\Models\Keyword;
 use App\Models\User;
+use App\Services\Accounts\UserService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -40,33 +40,14 @@ class ProfileController extends Controller
         ]);
     }
 
-    public function update(Request $req): RedirectResponse
+    public function update(UpdateProfileRequest $req, UserService $users): RedirectResponse
     {
-        $user = $req->user();
-
-        $usernameRules = [
-            'required',
-            'string',
-            'min:3',
-            'max:30',
-            Rule::unique('users')->ignoreModel($user),
-        ];
-
-        if (! $user->is_admin && ($reserved = config('app.admin_username'))) {
-            $usernameRules[] = Rule::notIn([$reserved]);
-        }
-
-        $validated = $req->validate([
-            'username' => $usernameRules,
-            'country' => ['required', 'string', 'exists:countries,iso2'],
-            'avatar_style' => ['required', 'string'],
-        ]);
-
-        $user->username = $validated['username'];
-        $user->country_id = Country::where('iso2', $validated['country'])->value('id');
-        $user->extra_attributes->set('avatar.style', $validated['avatar_style']);
-        $user->extra_attributes->set('avatar.seed', $validated['username']);
-        $user->save();
+        $users->updateProfile(
+            $req->user(),
+            username: $req->validated('username'),
+            countryIso2: $req->validated('country'),
+            avatarStyle: $req->validated('avatar_style'),
+        );
 
         return redirect()->back();
     }
