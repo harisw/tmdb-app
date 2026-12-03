@@ -4,7 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Title;
 use App\Models\TitleSearchEmbedding;
-use App\Services\KnowledgeGraph\OpenAIEmbeddingService;
+use App\Services\Llm\OpenAIEmbeddingService;
 use App\Services\Search\SearchDocumentBuilder;
 use Illuminate\Database\Eloquent\Factories\Factory;
 

@@ -5,7 +5,7 @@ namespace Database\Factories;
 use App\Domain\Enums\TitleType;
 use App\Models\Language;
 use App\Models\Title;
-use App\Services\KnowledgeGraph\OpenAIEmbeddingService;
+use App\Services\Llm\OpenAIEmbeddingService;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**

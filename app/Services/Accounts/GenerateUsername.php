@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils\Helpers;
+namespace App\Services\Accounts;
 
 class GenerateUsername
 {

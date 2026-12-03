@@ -9,7 +9,7 @@ use App\Http\Requests\PostTitleEventRequest;
 use App\Http\Resources\TitleResource;
 use App\Http\Resources\UserTitleStateResource;
 use App\Services\Catalog\TitleRelations;
-use App\Services\TitleInteractionService;
+use App\Services\Personalisation\TitleInteractionService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;

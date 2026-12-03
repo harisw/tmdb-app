@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Services\KnowledgeGraph;
 
-use App\Services\KnowledgeGraph\OpenAIEmbeddingService;
+use App\Services\Llm\OpenAIEmbeddingService;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 

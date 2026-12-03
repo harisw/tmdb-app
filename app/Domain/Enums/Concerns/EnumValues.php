@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils\Traits;
+namespace App\Domain\Enums\Concerns;
 
 use Illuminate\Support\Collection;
 

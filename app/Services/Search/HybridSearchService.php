@@ -5,7 +5,7 @@ namespace App\Services\Search;
 use App\Domain\Enums\FusionMethod;
 use App\Models\Title;
 use App\Models\TitleSearchEmbedding;
-use App\Services\KnowledgeGraph\OpenAIEmbeddingService;
+use App\Services\Llm\OpenAIEmbeddingService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;

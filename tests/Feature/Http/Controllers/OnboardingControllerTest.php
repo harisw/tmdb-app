@@ -8,7 +8,7 @@ use App\Http\Requests\OnboardingRequest;
 use App\Models\Genre;
 use App\Models\Title;
 use App\Models\User;
-use App\Services\RecommendationService;
+use App\Services\Personalisation\RecommendationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Tests\TestCase;

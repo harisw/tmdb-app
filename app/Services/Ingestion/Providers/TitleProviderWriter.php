@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\ProviderServices;
+namespace App\Services\Ingestion\Providers;
 
 use App\Data\DTOs\TitleProviderData;
 use App\Models\TitleProvider;

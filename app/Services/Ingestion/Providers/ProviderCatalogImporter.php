@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\ProviderServices;
+namespace App\Services\Ingestion\Providers;
 
 use App\Data\DTOs\ProviderData;
 use App\Domain\Enums\ProviderSource;

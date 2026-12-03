@@ -6,7 +6,7 @@ use App\Data\DTOs\ProviderData;
 use App\Domain\Enums\ProviderSource;
 use App\Models\Provider;
 use App\Models\ProviderAlias;
-use App\Services\ProviderServices\ProviderCatalog;
+use App\Services\Ingestion\Providers\ProviderCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

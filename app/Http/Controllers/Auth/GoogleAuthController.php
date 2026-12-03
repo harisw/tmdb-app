@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Data\DTOs\GoogleUserData;
 use App\Http\Controllers\Controller;
-use App\Services\UserService;
+use App\Services\Accounts\UserService;
 use Auth;
 use Illuminate\Http\RedirectResponse;
 use Laravel\Socialite\Socialite;

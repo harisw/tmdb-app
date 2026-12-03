@@ -4,7 +4,7 @@ namespace Tests\Feature\Http\Controllers\Auth;
 
 use App\Data\DTOs\GoogleUserData;
 use App\Models\User;
-use App\Services\UserService;
+use App\Services\Accounts\UserService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Socialite\Socialite;

@@ -3,8 +3,8 @@
 namespace App\Jobs;
 
 use App\Models\Country;
-use App\Services\ProviderServices\StreamingAvailabilityService;
-use App\Services\ProviderServices\TitleProviderWriter;
+use App\Services\Ingestion\Providers\StreamingAvailabilityService;
+use App\Services\Ingestion\Providers\TitleProviderWriter;
 use Illuminate\Bus\Batchable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;

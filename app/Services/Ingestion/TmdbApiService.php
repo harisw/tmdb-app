@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Ingestion;
 
 use App\Domain\Enums\TitleType;
-use App\Utils\Enum\TimeWindow;
+use App\Domain\Enums\TimeWindow;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;

@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Utils\Enum;
+namespace App\Domain\Enums;
 
-use App\Utils\Traits\EnumValues;
+use App\Domain\Enums\Concerns\EnumValues;
 
 enum TimeWindow: string
 {

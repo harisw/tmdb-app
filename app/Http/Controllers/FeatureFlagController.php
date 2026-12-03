@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Utils\Enum\FeatureFlag;
+use App\Domain\Enums\FeatureFlag;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;

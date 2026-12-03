@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\KnowledgeGraph;
+namespace App\Services\Llm;
 
 use Illuminate\Support\Facades\Http;
 use Log;

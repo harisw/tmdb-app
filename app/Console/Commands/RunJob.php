@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Enums\TimeWindow;
 use App\Domain\Enums\TitleType;
 use App\Jobs\EnrichSearchEmbeddingsBatchJob;
 use App\Jobs\EnrichTitleCreditsBatchJob;
@@ -17,7 +18,6 @@ use App\Jobs\FetchUpcomingTitlesJob;
 use App\Jobs\MaterializeTitleSimilaritiesBatchJob;
 use App\Jobs\SyncTitlePopularityJob;
 use App\Jobs\TitlesBatchInsertJob;
-use App\Utils\Enum\TimeWindow;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Context;
 use Log;

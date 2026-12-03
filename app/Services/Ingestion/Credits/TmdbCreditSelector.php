@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\TmdbCredits;
+namespace App\Services\Ingestion\Credits;
 
 use App\Data\DTOs\TmdbApi\TmdbCreditData;
 use App\Domain\Casts\TmdbCreditJobCast;

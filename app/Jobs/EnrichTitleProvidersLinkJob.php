@@ -3,8 +3,8 @@
 namespace App\Jobs;
 
 use App\Models\Title;
-use App\Services\ProviderServices\TitleProviderWriter;
-use App\Services\ProviderServices\WatchmodeService;
+use App\Services\Ingestion\Providers\TitleProviderWriter;
+use App\Services\Ingestion\Providers\WatchmodeService;
 use Illuminate\Bus\Batchable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils\Enum;
+namespace App\Domain\Enums;
 
 /**
  * Operational feature flags, toggled at runtime from /admin/feature-flags.

@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Services\TitleService;
+use App\Services\Ingestion\TitleService;
 use Artisan;
 use Exception;
 use Illuminate\Contracts\Queue\ShouldQueue;

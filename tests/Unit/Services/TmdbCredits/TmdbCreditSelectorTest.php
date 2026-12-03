@@ -5,8 +5,8 @@ namespace Tests\Unit\Services\TmdbCredits;
 use App\Data\DTOs\TmdbApi\TmdbCreditData;
 use App\Domain\Enums\CastRanking;
 use App\Domain\Enums\CreditJob;
-use App\Services\TmdbCredits\TmdbCreditNormalizer;
-use App\Services\TmdbCredits\TmdbCreditSelector;
+use App\Services\Ingestion\Credits\TmdbCreditNormalizer;
+use App\Services\Ingestion\Credits\TmdbCreditSelector;
 use Illuminate\Support\Collection;
 use Tests\TestCase;
 

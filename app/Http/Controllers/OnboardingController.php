@@ -6,9 +6,9 @@ use App\Data\DTOs\UserTitleEventData;
 use App\Domain\Enums\TitleEventType;
 use App\Http\Requests\OnboardingRequest;
 use App\Http\Resources\TitleResource;
-use App\Services\RecommendationService;
-use App\Services\TitleInteractionService;
-use App\Services\UserService;
+use App\Services\Personalisation\RecommendationService;
+use App\Services\Personalisation\TasteService;
+use App\Services\Personalisation\TitleInteractionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -28,7 +28,7 @@ class OnboardingController extends Controller
         ]);
     }
 
-    public function store(OnboardingRequest $request, TitleInteractionService $interactions, UserService $userService): RedirectResponse
+    public function store(OnboardingRequest $request, TitleInteractionService $interactions, TasteService $tastes): RedirectResponse
     {
         $user = $request->user();
 
@@ -40,7 +40,7 @@ class OnboardingController extends Controller
             ])->setUser($user));
         }
 
-        $userService->computeUserTaste($user);
+        $tastes->recompute($user);
 
         return redirect('/');
     }

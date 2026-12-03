@@ -7,7 +7,7 @@ use App\Domain\Enums\Gender;
 use App\Domain\Enums\TitleType;
 use App\Models\Person;
 use App\Models\Title;
-use App\Services\TmdbCredits\TmdbCreditService;
+use App\Services\Ingestion\Credits\TmdbCreditService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

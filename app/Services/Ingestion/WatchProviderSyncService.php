@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Ingestion;
 
 use App\Data\DTOs\ProviderData;
 use App\Domain\Enums\StreamType;
@@ -8,7 +8,7 @@ use App\Models\Country;
 use App\Models\CountryProvider;
 use App\Models\Title;
 use App\Models\TitleProvider;
-use App\Services\ProviderServices\ProviderCatalog;
+use App\Services\Ingestion\Providers\ProviderCatalog;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 

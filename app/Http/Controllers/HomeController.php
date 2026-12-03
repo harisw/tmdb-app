@@ -8,7 +8,7 @@ use App\Http\Resources\TitleResource;
 use App\Models\Title;
 use App\Services\Catalog\TitleRelations;
 use App\Services\KnowledgeGraph\ConstellationService;
-use App\Services\RecommendationService;
+use App\Services\Personalisation\RecommendationService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;

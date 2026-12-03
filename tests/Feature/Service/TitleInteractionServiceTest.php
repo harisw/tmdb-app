@@ -8,7 +8,7 @@ use App\Models\Title;
 use App\Models\TitleInteractionEvent;
 use App\Models\User;
 use App\Models\UserTitleState;
-use App\Services\TitleInteractionService;
+use App\Services\Personalisation\TitleInteractionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;

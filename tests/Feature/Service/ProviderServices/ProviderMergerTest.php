@@ -8,7 +8,7 @@ use App\Models\CountryProvider;
 use App\Models\Provider;
 use App\Models\Title;
 use App\Models\TitleProvider;
-use App\Services\ProviderServices\ProviderMerger;
+use App\Services\Ingestion\Providers\ProviderMerger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
 use Tests\TestCase;

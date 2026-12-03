@@ -3,8 +3,8 @@
 namespace App\Http\Resources;
 
 use App\Domain\Enums\TitleType;
-use App\Helpers\DateTimeHelper;
 use App\Models\Title;
+use App\Services\Catalog\DateTimeHelper;
 use App\Services\Catalog\TmdbImage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;

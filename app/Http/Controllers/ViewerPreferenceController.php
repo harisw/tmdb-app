@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Data\Contexts\ViewerContext;
 use App\Http\Requests\UpdateViewerPreferencesRequest;
-use App\Services\UserService;
+use App\Services\Accounts\UserService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Cookie;
 

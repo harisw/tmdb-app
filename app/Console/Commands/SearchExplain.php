@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Title;
 use App\Models\TitleSearchEmbedding;
-use App\Services\KnowledgeGraph\OpenAIEmbeddingService;
+use App\Services\Llm\OpenAIEmbeddingService;
 use App\Services\Search\HybridSearchService;
 use App\Services\Search\HypotheticalDocument;
 use App\Services\Search\HypotheticalDocumentGenerator;

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Data\Contexts\ViewerContext;
+use App\Domain\Enums\FeatureFlag;
 use App\Http\Resources\TitleResource;
 use App\Models\Genre;
 use App\Models\Keyword;
@@ -10,7 +11,6 @@ use App\Models\Language;
 use App\Models\Title;
 use App\Services\Catalog\TitleRelations;
 use App\Services\Search\HybridSearchService;
-use App\Utils\Enum\FeatureFlag;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

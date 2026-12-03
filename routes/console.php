@@ -1,5 +1,7 @@
 <?php
 
+use App\Domain\Enums\FeatureFlag;
+use App\Domain\Enums\TimeWindow;
 use App\Domain\Enums\TitleType;
 use App\Jobs\EnrichSearchEmbeddingsBatchJob;
 use App\Jobs\EnrichTitleCreditsBatchJob;
@@ -12,8 +14,6 @@ use App\Jobs\ImportTmdbProvidersJob;
 use App\Jobs\MaterializeTitleSimilaritiesBatchJob;
 use App\Jobs\SyncTitlePopularityJob;
 use App\Jobs\User\RefreshStaleTastesJob;
-use App\Utils\Enum\FeatureFlag;
-use App\Utils\Enum\TimeWindow;
 use Laravel\Pennant\Feature;
 
 Schedule::command('pulse:check')->everyMinute()->withoutOverlapping();

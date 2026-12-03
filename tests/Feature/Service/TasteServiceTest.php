@@ -6,15 +6,15 @@ use App\Models\Title;
 use App\Models\User;
 use App\Models\UserTaste;
 use App\Models\UserTitleState;
-use App\Services\UserService;
+use App\Services\Personalisation\TasteService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class UserServiceTest extends TestCase
+class TasteServiceTest extends TestCase
 {
     use RefreshDatabase;
 
-    private UserService $service;
+    private TasteService $service;
 
     private User $user;
 
@@ -22,7 +22,7 @@ class UserServiceTest extends TestCase
     {
         parent::setUp();
 
-        $this->service = app(UserService::class);
+        $this->service = app(TasteService::class);
         $this->user = User::factory()->create();
     }
 
@@ -52,7 +52,7 @@ class UserServiceTest extends TestCase
         $this->interact(Title::factory()->embedded([0 => 1.0])->create(), ['liked' => true]);
         $this->interact(Title::factory()->embedded([1 => 1.0])->create(), ['liked' => true]);
 
-        $taste = $this->service->computeUserTaste($this->user);
+        $taste = $this->service->recompute($this->user);
 
         $this->assertSame($this->user->id, $taste->user_id);
         $this->assertSame('text-embedding-3-small', $taste->embedding_model);
@@ -67,7 +67,7 @@ class UserServiceTest extends TestCase
         $this->interact(Title::factory()->embedded([3 => 1.0])->create(), ['to_watch' => true]);
         $this->interact(Title::factory()->embedded([4 => 1.0])->create(), ['watched' => true, 'rate' => 4]);
 
-        $this->service->computeUserTaste($this->user);
+        $this->service->recompute($this->user);
 
         $total = 1.0 + 0.8 + 0.5 + 0.3;
         $this->assertEqualsWithDelta([1.0 / $total, 0.8 / $total, 0.5 / $total, 0.3 / $total, 0.0], $this->storedTaste(), 1e-6);
@@ -79,7 +79,7 @@ class UserServiceTest extends TestCase
         $this->interact(Title::factory()->embedded([0 => 1.0])->create(), ['liked' => true]);
         $this->interact(Title::factory()->create(), ['liked' => true]);
 
-        $this->service->computeUserTaste($this->user);
+        $this->service->recompute($this->user);
 
         $this->assertEqualsWithDelta([1.0, 0.0, 0.0, 0.0, 0.0], $this->storedTaste(), 1e-6);
     }
@@ -88,10 +88,10 @@ class UserServiceTest extends TestCase
     {
         $this->interact(Title::factory()->embedded([0 => 1.0])->create(), ['liked' => true]);
         $this->interact(Title::factory()->embedded([1 => 1.0])->create(), ['liked' => true]);
-        $this->service->computeUserTaste($this->user);
+        $this->service->recompute($this->user);
 
         $this->interact(Title::factory()->embedded([2 => 1.0])->create(), ['liked' => true]);
-        $this->service->computeUserTaste($this->user);
+        $this->service->recompute($this->user);
 
         $this->assertDatabaseCount('user_tastes', 1);
         $this->assertEqualsWithDelta([1 / 3, 1 / 3, 1 / 3, 0.0, 0.0], $this->storedTaste(), 1e-6);
@@ -102,7 +102,7 @@ class UserServiceTest extends TestCase
         $this->interact(Title::factory()->embedded()->create(), ['liked' => true]);
         $this->interact(Title::factory()->embedded()->create(), ['to_watch' => true]);
 
-        $this->assertNull($this->service->computeUserTaste($this->user)->taste);
+        $this->assertNull($this->service->recompute($this->user)->taste);
         $this->assertDatabaseHas('user_tastes', ['user_id' => $this->user->id, 'taste' => null]);
     }
 
@@ -112,18 +112,18 @@ class UserServiceTest extends TestCase
         $unliked = Title::factory()->embedded()->create();
         $this->interact($kept, ['liked' => true]);
         $this->interact($unliked, ['liked' => true]);
-        $this->service->computeUserTaste($this->user);
+        $this->service->recompute($this->user);
 
         UserTitleState::where('user_id', $this->user->id)->where('title_id', $unliked->id)->update(['liked' => false]);
 
-        $this->assertNull($this->service->computeUserTaste($this->user)->taste);
+        $this->assertNull($this->service->recompute($this->user)->taste);
         $this->assertDatabaseHas('user_tastes', ['user_id' => $this->user->id, 'taste' => null]);
         $this->assertDatabaseCount('user_tastes', 1);
     }
 
     public function test_it_records_the_computation_for_a_user_without_interactions(): void
     {
-        $this->assertNull($this->service->computeUserTaste($this->user)->taste);
+        $this->assertNull($this->service->recompute($this->user)->taste);
         $this->assertDatabaseHas('user_tastes', ['user_id' => $this->user->id, 'taste' => null]);
     }
 
@@ -131,10 +131,10 @@ class UserServiceTest extends TestCase
     {
         $this->interact(Title::factory()->embedded()->create(), ['liked' => true]);
         $this->interact(Title::factory()->embedded()->create(), ['liked' => true]);
-        $first = $this->service->computeUserTaste($this->user)->updated_at;
+        $first = $this->service->recompute($this->user)->updated_at;
 
         $this->travel(5)->minutes();
 
-        $this->assertTrue($this->service->computeUserTaste($this->user)->updated_at->gt($first));
+        $this->assertTrue($this->service->recompute($this->user)->updated_at->gt($first));
     }
 }

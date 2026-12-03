@@ -67,6 +67,28 @@ Both scopes live in `app/Models/Scopes/` and read `ViewerContext::current()`, wh
 
 Lists honour both scopes; lookups by id or slug (`Title` route binding, the graph root) ignore both, so direct links always resolve. Only the scopes call `ViewerContext::current()`; everything else takes `ViewerContext` as an argument (controller method injection, then passed down).
 
+### Modules
+
+A light modular monolith: capabilities are folders under `app/Services`, sharing one database and one set of Eloquent models. Entry points (controllers, jobs, commands, models, pipelines) stay where Laravel expects them.
+
+| Module | Owns | Entry points |
+| --- | --- | --- |
+| `Catalog` | Browse queries, `TitleRelations` (viewer eager loads), `TmdbImage` | Genre, Provider, Keyword, Language, Title, SimilarTitle controllers |
+| `Ingestion` | TMDB client, `TitleService` writes, `Credits/`, `Providers/` (`ProviderCatalog`, Watchmode, Streaming Availability), watch-provider sync | `Fetch*`, `Enrich*`, `Import*` jobs, `TitlesBatchInsertJob`, `Pipelines/Stages`, seeders |
+| `Search` | Hybrid and HyDE ranking | `SearchController`, `search:*` commands |
+| `KnowledgeGraph` | Reasons, constellations, `TitleDocumentBuilder` | `TitleGraphController`, embedding and similarity jobs, `Pipelines/Reasons` |
+| `Personalisation` | Interactions, `TasteService`, recommendations, onboarding | `UserController`, `OnboardingController`, `HomeController`, `RefreshStaleTastesJob` |
+| `Accounts` | Registration, Google linking, profile, avatars, usernames | Auth controllers, `ProfileController`, `admin:*` commands |
+| `Llm` (platform) | `LlmGateway`, `OpenAIEmbeddingService` | Used by Search, KnowledgeGraph, Personalisation |
+| `Database` (ops) | Query counting, benchmarks | `db:*` commands |
+
+Enums live in `app/Domain/Enums`. Dependency rules, enforced by `tests/Feature/ArchitectureTest.php`:
+
+- Nothing under `app/Http` uses `Ingestion`; it runs only from jobs, commands and seeders.
+- Services never import controllers, requests or middleware. Resources are allowed where a service builds a response payload.
+- Models never read `request()` or `auth()`.
+- Modules call each other through public service methods; sharing models is fine.
+
 ### TMDB ingestion
 
 Scheduled in `routes/console.php`, not user-triggered. `FetchTitlesJob` is an abstract pager subclassed by `FetchTrending/Popular/UpcomingTitlesJob`; it walks a paginated TMDB feed until it has inserted `$limit` *new* titles, so it reaches deeper as the catalogue fills. Rows land via `TitleService::insertRow()`, then `EnrichTitle*Job`s backfill credits, providers and knowledge-graph data on the `enrichment` queue.
@@ -100,7 +122,7 @@ Full-text search reads the `searchable_titles` materialized view (`SearchableTit
 ### Other conventions worth knowing
 
 - **Providers** are one row per real service; every external id (TMDB provider ids, Watchmode names, Streaming Availability service ids) is a `provider_aliases` row, so never key on `slug` or names. `ProviderCatalog` owns lookups and creates providers for unseen TMDB ids (aliasing by normalized name first). Curated variant→main folds and third-party mappings live in `database/seeders/data/provider_aliases.php`, applied by `ProviderCatalogImporter` from both `TmdbProviderSeeder` (bundled snapshots) and the monthly `ImportTmdbProvidersJob` (live TMDB lists, so names and logos follow TMDB's current ones).
-- **Feature flags** use Laravel Pennant keyed by `App\Utils\Enum\FeatureFlag`, toggled at `/admin/feature-flags` behind `can:admin`.
+- **Feature flags** use Laravel Pennant keyed by `App\Domain\Enums\FeatureFlag`, toggled at `/admin/feature-flags` behind `can:admin`.
 - **Repositories** exist only for `Person` and `TitlePerson` (`app/Repositories/Contracts/`). Everything else goes through services or Eloquent directly — don't add repositories elsewhere for symmetry.
 - **Monitoring:** Laravel Pulse (`pulse:check` every minute), Debugbar locally. In production, app and Horizon write JSON logs to stderr (`LOG_CHANNEL=stderr`, `LOG_STDERR_FORMATTER=Monolog\Formatter\JsonFormatter`), which Docker's `awslogs` driver ships to the CloudWatch groups `/tmdb/app` and `/tmdb/horizon`. Each line carries `request_id`, and `job` metadata on queued work.
 

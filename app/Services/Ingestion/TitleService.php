@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Ingestion;
 
 use App\Data\DTOs\TitleData;
 use App\Data\DTOs\TmdbApi\TmdbGenreData;

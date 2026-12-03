@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Data\DTOs\RegisterUserData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\StoreUserRequest;
-use App\Services\UserService;
+use App\Services\Accounts\UserService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\RedirectResponse;

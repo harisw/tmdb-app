@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-use App\Services\AvatarService;
+use App\Services\Accounts\AvatarService;
 use Illuminate\Database\Seeder;
 
 class UserSeeder extends Seeder

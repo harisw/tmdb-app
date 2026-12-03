@@ -9,7 +9,7 @@ use App\Domain\Enums\TitleType;
 use App\Models\Country;
 use App\Models\Genre;
 use App\Models\Provider;
-use App\Services\AvatarService;
+use App\Services\Accounts\AvatarService;
 use Cache;
 use Illuminate\Http\Request;
 use Inertia\Middleware;

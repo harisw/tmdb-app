@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Personalisation;
 
 use App\Data\Contexts\ViewerContext;
 use App\Domain\Enums\TitleSort;

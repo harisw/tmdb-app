@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\TmdbCredits;
+namespace App\Services\Ingestion\Credits;
 
 /**
  * Flattens TMDB's two credit response shapes into the array shape

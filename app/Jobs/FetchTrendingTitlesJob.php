@@ -2,9 +2,9 @@
 
 namespace App\Jobs;
 
+use App\Domain\Enums\TimeWindow;
 use App\Domain\Enums\TitleType;
-use App\Services\TmdbApiService;
-use App\Utils\Enum\TimeWindow;
+use App\Services\Ingestion\TmdbApiService;
 
 class FetchTrendingTitlesJob extends FetchTitlesJob
 {

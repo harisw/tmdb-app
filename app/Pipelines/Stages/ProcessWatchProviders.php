@@ -3,8 +3,8 @@
 namespace App\Pipelines\Stages;
 
 use App\Data\Contexts\EnrichmentContext;
-use App\Services\TmdbApiService;
-use App\Services\WatchProviderSyncService;
+use App\Services\Ingestion\TmdbApiService;
+use App\Services\Ingestion\WatchProviderSyncService;
 use Closure;
 
 class ProcessWatchProviders

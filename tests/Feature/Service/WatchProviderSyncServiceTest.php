@@ -8,8 +8,8 @@ use App\Models\Country;
 use App\Models\CountryProvider;
 use App\Models\Provider;
 use App\Models\Title;
-use App\Services\ProviderServices\ProviderCatalog;
-use App\Services\WatchProviderSyncService;
+use App\Services\Ingestion\Providers\ProviderCatalog;
+use App\Services\Ingestion\WatchProviderSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
