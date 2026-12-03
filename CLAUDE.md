@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 1. **Declarative Code**: Express _what_ to do, not _how_ to do it
 2. **Composition over Inheritance**: Small components that combine together
-3. **Immutability**: Predictable and traceable state via Pinia
+3. **Immutability**: Server-owned state reaches Vue as Inertia props; values passed between PHP layers are readonly
 4. **Type Safety**: Explicit PHP type hints and return types; typed `defineProps` on every Vue component
 5. **Performance First**: Optimizations from the start, not afterwards
 6. **KISS (Keep It Simple)**: Simplicity over complexity, always
@@ -21,8 +21,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Technology Stack
 
 - **Backend:** Laravel 13 + PHP 8.4
-- **Frontend:** Vue 3 + Inertia.js v2 + Tailwind CSS v4 + daisyUI 5 + Vite 6, Pinia for state
-- **Database:** PostgreSQL 15 via `pgvector`
+- **Frontend:** Vue 3 + Inertia.js v2 + Tailwind CSS v4 + daisyUI 5 + Vite 6; Pinia holds only the auth-modal state (`resources/js/stores/ui.js`)
+- **Database:** PostgreSQL 17 via `pgvector`
 - **Queues:** database driver locally, Redis + Horizon in production
 - **Infrastructure:** Docker + Nginx, deployed to AWS (see `infra/`, `docs/deployment.md`)
 
@@ -34,6 +34,7 @@ npm run dev          # Frontend only
 npm run build        # Build assets
 npm run lint         # ESLint over resources/js
 npm run format       # Prettier write
+npm run format:check # Prettier check, as CI runs it
 
 composer run test                                     # config:clear, then full suite
 php artisan test --compact tests/Feature/Some/File.php # single file
@@ -44,7 +45,7 @@ composer analyse                                      # PHPStan (level 6); run b
 
 CI's `test` job runs `composer analyse` before the test suite, so a PHPStan error fails the PR without any test running.
 
-Project Artisan commands: `titles:refresh-searchable`, `admin:grant {username}`, `admin:revoke {username}`, `run:job`.
+Project Artisan commands: `titles:refresh-searchable`, `admin:grant {username}`, `admin:revoke {username}`, `run:job`, `search:evaluate`, `search:explain`, `db:benchmark`, `db:export`.
 
 ### Tests need a real PostgreSQL database
 
@@ -52,7 +53,7 @@ Project Artisan commands: `titles:refresh-searchable`, `admin:grant {username}`,
 
 ## Architecture Overview
 
-Laravel + Vue 3 SPA bridged by **Inertia.js v2**. `routes/api.php` is deliberately empty — every route lives in `routes/web.php` so it shares the session, CSRF and viewer cookies. Pages receive data as Inertia props. Four component-level JSON endpoints (`title-show`, `title-similar`, `search-title`, `title-graph-neighbors`) also live there, and the client reaches them only through `resources/js/utils/api.js`; ESLint blocks `fetch` and `axios` elsewhere.
+Laravel + Vue 3 SPA bridged by **Inertia.js v2**. `routes/api.php` is deliberately empty — every route lives in `routes/web.php` so it shares the session, CSRF and viewer cookies. Pages receive data as Inertia props. Five component-level JSON endpoints (`title-show`, `title-similar`, `search-title`, `title-graph-neighbors`, `user.post-title-event`) also live there, and the client reaches them only through `resources/js/utils/api.js`; ESLint blocks `fetch` and `axios` elsewhere.
 
 `Title` is the central model: movies and TV live in one table discriminated by `type`. Genres, keywords, production companies, providers and people are many-to-many; language is a direct FK.
 
@@ -65,31 +66,52 @@ Both scopes live in `app/Models/Scopes/` and read `ViewerContext::current()`, wh
 - `AvoidedKeywordScope` — hides titles tagged with the viewer's avoided keywords.
 - `TitleTypeScope` — narrows to `titles.type` when the viewer has picked movie or TV.
 
-Lists honour both scopes; lookups by id or slug (`Title` route binding, the graph root) ignore both, so direct links always resolve. Only the scopes call `ViewerContext::current()`; everything else takes `ViewerContext` as an argument (controller method injection, then passed down).
+Lists honour both scopes; lookups by id or slug (`Title` route binding, the graph root) ignore both, so direct links always resolve. Only the scopes and the shared `viewer` prop in `HandleInertiaRequests` call `ViewerContext::current()`; everything else takes `ViewerContext` as an argument (controller method injection, then passed down).
 
 ### Modules
 
-A light modular monolith: capabilities are folders under `app/Services`, sharing one database and one set of Eloquent models. Entry points (controllers, jobs, commands, models, pipelines) stay where Laravel expects them.
+A light modular monolith: capabilities are folders under `app/Services`, sharing one database and one set of Eloquent models. Entry points (controllers, jobs, commands, models, pipelines) stay where Laravel expects them. The README has the module diagram.
 
-| Module | Owns | Entry points |
-| --- | --- | --- |
-| `Catalog` | Browse queries, `TitleRelations` (viewer eager loads), `TmdbImage` | Genre, Provider, Keyword, Language, Title, SimilarTitle controllers |
-| `Ingestion` | TMDB client, `TitleService` writes, `Credits/`, `Providers/` (`ProviderCatalog`, Watchmode, Streaming Availability), watch-provider sync | `Fetch*`, `Enrich*`, `Import*` jobs, `TitlesBatchInsertJob`, `Pipelines/Stages`, seeders |
-| `Search` | Hybrid and HyDE ranking | `SearchController`, `search:*` commands |
-| `KnowledgeGraph` | Reasons, constellations, `TitleDocumentBuilder` | `TitleGraphController`, embedding and similarity jobs, `Pipelines/Reasons` |
-| `Personalisation` | Interactions, `TasteService`, recommendations, onboarding | `UserController`, `OnboardingController`, `HomeController`, `RefreshStaleTastesJob` |
-| `Accounts` | Registration, Google linking, profile, avatars, usernames | Auth controllers, `ProfileController`, `admin:*` commands |
-| `Llm` (platform) | `LlmGateway`, `OpenAIEmbeddingService` | Used by Search, KnowledgeGraph, Personalisation |
-| `Database` (ops) | Query counting, benchmarks | `db:*` commands |
+Each module exposes a few entry services; the rest of its classes are internal, by convention rather than by test. Call a module through its entry services. The `search:*` diagnostics are the one exception: they may read Search internals.
 
-Enums live in `app/Domain/Enums`. Dependency rules, enforced by `tests/Feature/ArchitectureTest.php`:
+| Module | Entry services | Internal | Called from |
+| --- | --- | --- | --- |
+| `Catalog` | `TitleBrowseService` (browse rows, paginated listings, title detail), `TitleRelations` (viewer eager loads, for other modules), `TmdbImage` | | Genre, Provider, Keyword, Language, Title controllers; title resources |
+| `Ingestion` | `TitleService`, `TmdbApiService`, `WatchProviderSyncService`, `Credits/TmdbCreditService`, `Providers/ProviderCatalogImporter`, `Providers/TitleProviderWriter`, `Providers/WatchmodeService`, `Providers/StreamingAvailabilityService` | `TmdbCreditNormalizer`, `TmdbCreditSelector`, `ProviderCatalog`, `ProviderMerger` | `Fetch*`, `Enrich*`, `Import*` jobs, `TitlesBatchInsertJob`, `Pipelines/Stages`, seeders |
+| `Search` | `TitleSearchService` (quick search, Find more), `HybridSearchService` (ranking), `SearchDocumentBuilder` | `HypotheticalDocumentGenerator` | `SearchController`, search-embedding jobs, `search:*` commands |
+| `KnowledgeGraph` | `GraphService` (neighbourhoods, similar titles), `ConstellationService`, `ReasonBuilderService`, `TitleDocumentBuilder` | | `TitleGraphController`, `TitleController@similar`, `HomeController`, embedding and similarity jobs |
+| `Personalisation` | `TitleInteractionService`, `TasteService`, `RecommendationService`, `OnboardingService`, `UserTitleListService` | | `TitleEventController`, `UserTitleListController`, `OnboardingController`, `HomeController`, `RefreshStaleTastesJob` |
+| `Accounts` | `UserService` (registration, Google sign-in, password reset, profile), `AvatarService` | | Auth controllers, `ProfileController`, `ViewerPreferenceController`, `admin:*` commands |
+| `Llm` (platform) | `LlmGateway`, `OpenAIEmbeddingService` | | Search, Personalisation, the title and search embedding jobs |
+| `Database` (ops) | `QueryCounter` | | `MeasureDatabaseCost` job middleware, `db:*` commands |
+
+Each folder holds one kind of class:
+
+- `app/Services/<Module>` holds services only: classes with behaviour, resolved from the container.
+- `app/Data` holds immutable values. `Contexts` are values carried through a request or pipeline (`ViewerContext`, `ReasonContext`, `EnrichmentContext`). `DTOs` are payloads and results, grouped by module once a module has several (`TmdbApi/`, `Llm/LlmAttempt`, `Search/`, `KnowledgeGraph/Neighbourhood`, `Database/BenchmarkComparison`).
+- `app/Exceptions` holds exceptions (`LlmUnavailableException`); `app/Events` and `app/Listeners` hold events and listeners.
+- `app/Domain/Enums` holds enums, some with behaviour (`FeatureFlag::isActive()`); `app/Domain/Casts` holds casts.
+- `app/Models/Concerns` holds model traits (`HasTitleCount::mostUsed()`).
+- There are no `Utils` or `Helpers` folders. A helper with one caller is a private method of that caller; one with several callers is a named service in the module that owns its knowledge.
+
+Dependency rules, enforced by `tests/Feature/ArchitectureTest.php`:
 
 - Nothing under `app/Http` uses `Ingestion`; it runs only from jobs, commands and seeders.
+- Nothing under `app/Http` eager-loads or paginates titles (`TitleRelations`, `paginate(`); modules do.
 - Services never import controllers, requests or middleware. Resources are allowed where a service builds a response payload.
+- No exception classes under `app/Services`.
 - Models never read `request()` or `auth()`.
-- Modules call each other through public service methods; sharing models is fine.
+- Modules call each other through entry services; sharing models is fine.
 
-Controllers stay thin: authorize, validate through a FormRequest, make one call into a module, wrap the result in a Resource, pick the Inertia page. A single trivial Eloquent query (a dropdown list, a paginated relation) may stay; a branch, a business rule, a join or a second query moves into the module. Services return a `Builder` when the caller paginates, so page size, `TitleRelations` eager loads and the response stay in the controller; a service runs the query itself only when it must (a `SET LOCAL` transaction, grouping rows). Don't add a service that only forwards a call.
+Controllers stay thin. Each one:
+
+- validates through a FormRequest, whose helpers turn input into values or models (`BrowseTitlesRequest::sort()`, `BrowseKeywordsRequest::keyword()`);
+- authorizes;
+- makes one call into a module;
+- wraps the result in a Resource;
+- picks the page, redirect, cookie or session.
+
+Modules return finished results (models, collections, paginators) and own the decisions behind them: eager loads, sort order, score thresholds, page sizes, Pennant scope, account-linking rules. A call that is already a clean model API may stay in the controller (`Genre::mostUsed()->get()`, `$user->avoidedKeywords()->detach($id)`). Don't add a service that only forwards a call.
 
 ### TMDB ingestion
 
@@ -115,16 +137,16 @@ Nothing runs on title creation: credits arrive later, so `EnrichTitleEmbeddingsB
 
 Full-text search reads the `searchable_titles` materialized view (`SearchableTitle` model) using PostgreSQL tsvector. It is not maintained transactionally — `titles:refresh-searchable` rebuilds it, scheduled every six hours, so newly ingested titles stay unsearchable until it runs.
 
-`HybridSearchService` fuses full-text, trigram and semantic lists with the method in `config/search.php` (`SEARCH_FUSION`: `rrf`, `min-max` or `z-score`, see `App\Domain\Enums\FusionMethod`). Behind the `hyde-search` Pennant flag, `searchAll` replaces the semantic list with HyDE: `HypotheticalDocumentGenerator` asks an LLM for JSON holding a title guess and a catalogue entry shaped like `SearchDocumentBuilder` output; the entry is embedded and the title guess is run through full-text search. HyDE is skipped for queries under `HYDE_MIN_WORDS` words or when a title name already matches the query closely. LLM calls go through `App\Services\Llm\LlmGateway`, which fails over across the OpenAI-compatible providers in `services.llm.providers`, cools down providers after 429/5xx, and fires one `LlmOperationCompleted` per call (exported to Langfuse as an OTLP root span with a generation per attempt by a queued listener). Score changes with `php artisan search:evaluate {fts|semantic|hybrid|hyde}`.
+`HybridSearchService` fuses full-text, trigram and semantic lists with the method in `config/search.php` (`SEARCH_FUSION`: `rrf`, `min-max` or `z-score`, see `App\Domain\Enums\FusionMethod`). Rankers return ordered title ids, and `TitleSearchService` turns them into results in rank order. Behind the `hyde-search` Pennant flag, `TitleSearchService::browse()` (the Find more page) replaces the semantic list with HyDE: `HypotheticalDocumentGenerator` asks an LLM for JSON holding a title guess and a catalogue entry shaped like `SearchDocumentBuilder` output; the entry is embedded and the title guess is run through full-text search. HyDE is skipped for queries under `HYDE_MIN_WORDS` words or when a title name already matches the query closely. LLM calls go through `App\Services\Llm\LlmGateway`, which fails over across the OpenAI-compatible providers in `services.llm.providers`, cools down providers after 429/5xx, and fires one `LlmOperationCompleted` per call (exported to Langfuse as an OTLP root span with a generation per attempt by a queued listener). Score changes with `php artisan search:evaluate {fts|semantic|hybrid|hyde}`.
 
 ### Shared Inertia props
 
-`HandleInertiaRequests::share()` gives every page `topGenres`, `countries`, `topProviders`, `base_url` (TMDB image prefixes), `auth.user`, `enums`, `viewer` (`title_type`, `country`), `flash` and `avatarStyles`. The lists are cached from two hours to forever, so newly seeded genres or providers won't appear until caches clear. Build image URLs from `usePage().props.base_url` rather than hardcoding.
+`HandleInertiaRequests::share()` gives every page `topGenres`, `countries`, `topProviders`, `base_url` (`logo` for TMDB logos, `profile` for avatars), `auth.user`, `enums`, `viewer` (`title_type`, `country`), `flash` and `avatarStyles`. The lists are cached from two hours to forever, so newly seeded genres or providers won't appear until caches clear. Poster and backdrop URLs arrive already built: `TmdbImage` builds them in the resources. Build logo and avatar URLs from `usePage().props.base_url`; never hardcode them.
 
 ### Other conventions worth knowing
 
 - **Providers** are one row per real service; every external id (TMDB provider ids, Watchmode names, Streaming Availability service ids) is a `provider_aliases` row, so never key on `slug` or names. `ProviderCatalog` owns lookups and creates providers for unseen TMDB ids (aliasing by normalized name first). Curated variant→main folds and third-party mappings live in `database/seeders/data/provider_aliases.php`, applied by `ProviderCatalogImporter` from both `TmdbProviderSeeder` (bundled snapshots) and the monthly `ImportTmdbProvidersJob` (live TMDB lists, so names and logos follow TMDB's current ones).
-- **Feature flags** use Laravel Pennant keyed by `App\Domain\Enums\FeatureFlag`, toggled at `/admin/feature-flags` behind `can:admin`.
+- **Feature flags** use Laravel Pennant keyed by `App\Domain\Enums\FeatureFlag`, toggled at `/admin/feature-flags` behind `can:admin`. Read and set them with `FeatureFlag::isActive()` and `setActive()`, which keep Pennant's `global` scope in one place. Without it, a web request would store the flag against the signed-in user, and the scheduler would never read it.
 - **Repositories** exist only for `Person` and `TitlePerson` (`app/Repositories/Contracts/`). Everything else goes through services or Eloquent directly — don't add repositories elsewhere for symmetry.
 - **Monitoring:** Laravel Pulse (`pulse:check` every minute), Debugbar locally. In production, app and Horizon write JSON logs to stderr (`LOG_CHANNEL=stderr`, `LOG_STDERR_FORMATTER=Monolog\Formatter\JsonFormatter`), which Docker's `awslogs` driver ships to the CloudWatch groups `/tmdb/app` and `/tmdb/horizon`. Each line carries `request_id`, and `job` metadata on queued work.
 
@@ -155,9 +177,9 @@ docker-compose up                               # postgres + redis + mailpit (SM
 docker-compose -f docker-compose.prod.yml up    # app + horizon + redis, ECR images
 ```
 
-The Dockerfile is a multi-stage build: Node 25 Alpine builds frontend assets, PHP 8.4 FPM Alpine serves the app.
+The Dockerfile is a multi-stage build: Node 26 Alpine builds frontend assets, PHP 8.4 FPM Alpine serves the app.
 
-`README.md` is unmodified Laravel boilerplate. Project documentation lives in `docs/`: `deployment.md`, `testing.md`, `troubleshooting.md`, `troubleshooting-aws.md`.
+`README.md` is the public overview: features, the module and request-flow diagrams, and setup. Update it when modules or flows change. Further documentation lives in `docs/`: `deployment.md`, `testing.md`, `troubleshooting.md`, `troubleshooting-aws.md`.
 
 ===
 
