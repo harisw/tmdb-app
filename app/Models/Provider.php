@@ -81,7 +81,7 @@ class Provider extends CachedModel
     protected function url(): Attribute
     {
         return Attribute::make(
-            get: fn (mixed $value, array $attributes) => route('titles-by-provider', $attributes['slug'])
+            get: fn (mixed $value, array $attributes) => route('titles-by-provider', $attributes['slug'], absolute: false)
         );
     }
 
