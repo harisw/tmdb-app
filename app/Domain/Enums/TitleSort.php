@@ -21,6 +21,15 @@ enum TitleSort: string
         };
     }
 
+    public function column(): string
+    {
+        return match ($this) {
+            self::POPULAR => 'titles.popularity',
+            self::NEWEST => 'titles.release_date',
+            self::RECENTLY_ADDED => 'titles.created_at',
+        };
+    }
+
     /**
      * @return list<array{value: string, label: string}>
      */

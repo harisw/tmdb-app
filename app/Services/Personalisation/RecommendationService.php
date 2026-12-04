@@ -30,6 +30,7 @@ class RecommendationService
     {
         $row = Title::query()
             ->withoutGlobalScope(TitleTypeScope::class)
+            ->select('titles.*')
             ->whereNotNull('titles.embedding')
             ->sorted(TitleSort::POPULAR)
             ->limit(self::ONBOARDING_TITLES_PER_GENRE)

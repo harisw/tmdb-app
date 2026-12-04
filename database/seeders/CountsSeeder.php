@@ -7,25 +7,31 @@ use Illuminate\Support\Facades\DB;
 
 class CountsSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
-        echo "Adding Genre count \r\n";
-        DB::statement('UPDATE genres SET count = (SELECT COUNT(*) FROM genre_title WHERE genre_id = genres.id)');
+        $this->refresh('genres', 'genre_title', 'genre_id');
+        $this->refresh('languages', 'titles', 'language_id', 'id');
+        $this->refresh('keywords', 'keyword_title', 'keyword_id');
+        $this->refresh('production_companies', 'title_production_company', 'production_company_id');
+        $this->refresh('providers', 'title_providers', 'provider_id', 'DISTINCT title_id');
+    }
 
-        echo "Adding Language count \r\n";
-        DB::statement('UPDATE languages SET count = (SELECT COUNT(*) FROM titles WHERE language_id = languages.id)');
+    private function refresh(string $table, string $source, string $foreignKey, string $counted = '*'): void
+    {
+        $changed = DB::update(<<<SQL
+            UPDATE {$table}
+            SET count = COALESCE(totals.total, 0)
+            FROM {$table} AS target
+            LEFT JOIN (
+                SELECT {$foreignKey} AS id, COUNT({$counted}) AS total
+                FROM {$source}
+                WHERE {$foreignKey} IS NOT NULL
+                GROUP BY {$foreignKey}
+            ) AS totals ON totals.id = target.id
+            WHERE {$table}.id = target.id
+              AND {$table}.count IS DISTINCT FROM COALESCE(totals.total, 0)
+            SQL);
 
-        echo "Adding Keyword count \r\n";
-        DB::statement('UPDATE keywords SET count = (SELECT COUNT(*) FROM keyword_title WHERE keyword_id = keywords.id)');
-
-        echo "Adding ProductionCompany count \r\n";
-        DB::statement('UPDATE production_companies SET count = (SELECT COUNT(*) FROM title_production_company WHERE production_company_id = production_companies.id)');
-
-        echo "Adding Provider count \r\n";
-        DB::statement('UPDATE providers SET count = (SELECT COUNT(DISTINCT
-  title_id) FROM title_providers WHERE provider_id = providers.id)');
+        $this->command?->info("{$table}: {$changed} counts changed");
     }
 }
