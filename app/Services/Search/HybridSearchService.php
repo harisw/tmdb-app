@@ -3,6 +3,7 @@
 namespace App\Services\Search;
 
 use App\Data\DTOs\Search\LexicalMatches;
+use App\Data\DTOs\SearchFiltersData;
 use App\Domain\Enums\FusionMethod;
 use App\Models\Title;
 use App\Models\TitleSearchEmbedding;
@@ -31,28 +32,28 @@ class HybridSearchService
     /**
      * @return Collection<int, int>
      */
-    public function hybridIds(string $text, int $limit = 50): Collection
+    public function hybridIds(string $text, int $limit = 50, SearchFiltersData $filters = new SearchFiltersData): Collection
     {
-        return $this->rankHybrid($text, $this->lexicalMatches($text, $limit), $limit);
+        return $this->rankHybrid($text, $this->lexicalMatches($text, $limit, $filters), $limit, $filters);
     }
 
     /**
      * @return Collection<int, int>
      */
-    public function hydeIds(string $text, int $limit = 50): Collection
+    public function hydeIds(string $text, int $limit = 50, SearchFiltersData $filters = new SearchFiltersData): Collection
     {
-        $lexical = $this->lexicalMatches($text, $limit);
+        $lexical = $this->lexicalMatches($text, $limit, $filters);
 
         if ($lexical->confident || ! $this->qualifiesForHyde($text)) {
-            return $this->rankHybrid($text, $lexical, $limit);
+            return $this->rankHybrid($text, $lexical, $limit, $filters);
         }
 
         try {
-            return $this->rank([...$lexical->lists(), ...$this->hypothesisLists($text, $limit)], $limit);
+            return $this->rank([...$lexical->lists(), ...$this->hypothesisLists($text, $limit, $filters)], $limit);
         } catch (ConnectionException|RuntimeException $e) {
             Log::warning('HyDE unavailable, falling back to hybrid search', ['error' => $e->getMessage()]);
 
-            return $this->rankHybrid($text, $lexical, $limit);
+            return $this->rankHybrid($text, $lexical, $limit, $filters);
         }
     }
 
@@ -70,10 +71,10 @@ class HybridSearchService
         return $words >= self::HYDE_MIN_WORDS;
     }
 
-    public function lexicalMatches(string $text, int $limit = 50): LexicalMatches
+    public function lexicalMatches(string $text, int $limit = 50, SearchFiltersData $filters = new SearchFiltersData): LexicalMatches
     {
-        $fullText = $this->fullTextMatches($text, $limit);
-        $trigram = $this->trigramMatches($text, $limit);
+        $fullText = $this->fullTextMatches($text, $limit, $filters);
+        $trigram = $this->trigramMatches($text, $limit, $filters);
 
         return new LexicalMatches(
             fullText: $fullText->mapWithKeys(fn (object $match) => [$match->id => (float) $match->score]),
@@ -86,17 +87,17 @@ class HybridSearchService
     /**
      * @return Collection<int, float>
      */
-    public function semanticScores(string $text, int $limit = 50): Collection
+    public function semanticScores(string $text, int $limit = 50, SearchFiltersData $filters = new SearchFiltersData): Collection
     {
-        return $this->nearestSimilarities($this->queryVector($text), $limit);
+        return $this->nearestSimilarities($this->queryVector($text), $limit, $filters);
     }
 
     /**
      * @return Collection<int, float>
      */
-    public function hypothesisScores(string $document, int $limit = 50): Collection
+    public function hypothesisScores(string $document, int $limit = 50, SearchFiltersData $filters = new SearchFiltersData): Collection
     {
-        return $this->nearestSimilarities($this->cachedVector($document), $limit);
+        return $this->nearestSimilarities($this->cachedVector($document), $limit, $filters);
     }
 
     /**
@@ -138,10 +139,10 @@ class HybridSearchService
     /**
      * @return Collection<int, int>
      */
-    private function rankHybrid(string $text, LexicalMatches $lexical, int $limit): Collection
+    private function rankHybrid(string $text, LexicalMatches $lexical, int $limit, SearchFiltersData $filters): Collection
     {
         try {
-            return $this->rank([...$lexical->lists(), $this->semanticScores($text, $limit)], $limit);
+            return $this->rank([...$lexical->lists(), $this->semanticScores($text, $limit, $filters)], $limit);
         } catch (ConnectionException|RuntimeException $e) {
             Log::warning('Semantic search unavailable, falling back to lexical search', ['error' => $e->getMessage()]);
 
@@ -152,23 +153,23 @@ class HybridSearchService
     /**
      * @return array<int, Collection<int, float>>
      */
-    private function hypothesisLists(string $text, int $limit): array
+    private function hypothesisLists(string $text, int $limit, SearchFiltersData $filters): array
     {
         $hypothesis = $this->documentGenerator->generate($text);
 
         return [
-            $this->hypothesisScores($hypothesis->document, $limit),
-            ...($hypothesis->title === null ? [] : $this->lexicalMatches($hypothesis->title, $limit)->lists()),
+            $this->hypothesisScores($hypothesis->document, $limit, $filters),
+            ...($hypothesis->title === null ? [] : $this->lexicalMatches($hypothesis->title, $limit, $filters)->lists()),
         ];
     }
 
     /**
      * @return Collection<int, object{id: int, score: float, has_name_match: bool}>
      */
-    private function fullTextMatches(string $text, int $limit): Collection
+    private function fullTextMatches(string $text, int $limit, SearchFiltersData $filters): Collection
     {
         /** @var Collection<int, object{id: int, score: float, has_name_match: bool}> */
-        return Title::query()
+        return Title::matching($filters)
             ->join('searchable_titles', 'searchable_titles.title_id', '=', 'titles.id')
             ->selectRaw(
                 "titles.id,
@@ -186,13 +187,13 @@ class HybridSearchService
     /**
      * @return Collection<int, object{id: int, score: float, best_similarity: float}>
      */
-    private function trigramMatches(string $text, int $limit): Collection
+    private function trigramMatches(string $text, int $limit, SearchFiltersData $filters): Collection
     {
         /** @var Collection<int, object{id: int, score: float, best_similarity: float}> */
-        return DB::transaction(function () use ($text, $limit) {
+        return DB::transaction(function () use ($text, $limit, $filters) {
             DB::statement('SET LOCAL pg_trgm.word_similarity_threshold = '.self::TRIGRAM_THRESHOLD);
 
-            return Title::query()
+            return Title::matching($filters)
                 ->selectRaw(
                     'titles.id,
                     word_similarity(?, titles.name) * ln(titles.popularity + exp(1)) AS score,
@@ -210,12 +211,12 @@ class HybridSearchService
     /**
      * @return Collection<int, float>
      */
-    private function nearestSimilarities(string $vector, int $limit): Collection
+    private function nearestSimilarities(string $vector, int $limit, SearchFiltersData $filters): Collection
     {
-        return DB::transaction(function () use ($vector, $limit) {
+        return DB::transaction(function () use ($vector, $limit, $filters) {
             DB::statement("SET LOCAL hnsw.iterative_scan = 'strict_order'");
 
-            return Title::query()
+            return Title::matching($filters)
                 ->join('title_search_embeddings as tse', 'tse.title_id', '=', 'titles.id')
                 ->selectRaw('titles.id, tse.embedding <=> ?::halfvec AS distance', [$vector])
                 ->orderBy('distance')

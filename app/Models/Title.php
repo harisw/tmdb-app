@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Data\DTOs\SearchFiltersData;
 use App\Domain\Enums\CreditJob;
 use App\Domain\Enums\TitleSort;
 use App\Domain\Enums\TitleType;
@@ -163,6 +164,18 @@ class Title extends Model
         }
 
         return $query->orderByDesc($sort->column())->orderBy('titles.id');
+    }
+
+    /**
+     * @param  Builder<Title>  $query
+     * @return Builder<Title>
+     */
+    public function scopeMatching(Builder $query, SearchFiltersData $filters): Builder
+    {
+        return $query
+            ->when($filters->lang, fn (Builder $titles, string $code) => $titles->whereIn('titles.language_id', Language::whereCode($code)->pluck('id')))
+            ->when($filters->gen, fn (Builder $titles, string $slug) => $titles->whereHas('genres', fn (Builder $genres) => $genres->whereKey(Genre::whereSlug($slug)->pluck('id'))))
+            ->when($filters->tag, fn (Builder $titles, string $slug) => $titles->whereHas('keywords', fn (Builder $keywords) => $keywords->whereKey(Keyword::whereSlug($slug)->pluck('id'))));
     }
 
     /**

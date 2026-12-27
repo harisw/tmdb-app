@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Service\Search;
 
+use App\Data\DTOs\SearchFiltersData;
 use App\Models\Genre;
 use App\Models\Keyword;
+use App\Models\Language;
 use App\Models\ProductionCompany;
 use App\Models\Title;
 use App\Models\TitleSearchEmbedding;
@@ -288,5 +290,54 @@ class HybridSearchServiceTest extends TestCase
 
         $this->assertSame([$textMatch->id], $this->service()->hydeIds('galaxy quest space crew')->all());
         Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/chat/completions'));
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function filteredRankers(): array
+    {
+        return [
+            'full text' => ['fullText', 'galaxy'],
+            'trigram' => ['trigram', 'galaxi'],
+        ];
+    }
+
+    #[DataProvider('filteredRankers')]
+    public function test_lexical_lists_apply_filters_before_their_limit(string $list, string $query): void
+    {
+        $this->createSearchableTitle(['name' => 'Galaxy', 'popularity' => 90]);
+        $inGenre = $this->createSearchableTitle(['name' => 'Galaxy Quest', 'popularity' => 1]);
+        $inGenre->genres()->attach(Genre::factory()->create(['slug' => 'comedy']));
+        Artisan::call('titles:refresh-searchable');
+
+        $matches = $this->service()->lexicalMatches($query, 1, new SearchFiltersData(gen: 'comedy'));
+
+        $this->assertSame([$inGenre->id], $matches->{$list}->keys()->all());
+    }
+
+    public function test_semantic_scores_apply_filters_before_their_limit(): void
+    {
+        $this->fakeQueryEmbedding(3);
+        TitleSearchEmbedding::factory()->pointingAt(3)->create();
+        $french = Title::factory()->for(Language::factory()->create(['code' => 'fr']))->create();
+        TitleSearchEmbedding::factory()->for($french)->pointingAt(4)->create();
+
+        $scores = $this->service()->semanticScores('lonely robot', 1, new SearchFiltersData(lang: 'fr'));
+
+        $this->assertSame([$french->id], $scores->keys()->all());
+    }
+
+    public function test_hyde_applies_filters_before_its_limit(): void
+    {
+        $this->fakeHyde('Mad Max: Fury Road', $this->vector([0 => 1.0]), $this->vector([3 => 1.0]));
+        TitleSearchEmbedding::factory()->pointingAt(3)->create();
+        $tagged = Title::factory()->create();
+        $tagged->keywords()->attach(Keyword::factory()->create(['slug' => 'desert']));
+        TitleSearchEmbedding::factory()->for($tagged)->pointingAt(4)->create();
+
+        $ids = $this->service()->hydeIds('post apocalyptic war rig chase', 1, new SearchFiltersData(tag: 'desert'));
+
+        $this->assertSame([$tagged->id], $ids->all());
     }
 }

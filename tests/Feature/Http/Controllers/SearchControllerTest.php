@@ -272,6 +272,23 @@ class SearchControllerTest extends TestCase
             );
     }
 
+    public function test_search_all_finds_filtered_matches_ranked_below_the_result_limit(): void
+    {
+        TitleSearchEmbedding::factory(100)->pointingAt(3)->create();
+        Http::fake(['api.openai.com/*' => Http::response([
+            'data' => [['index' => 0, 'embedding' => TitleSearchEmbeddingFactory::unitVector(3)]],
+        ])]);
+        $french = Title::factory()->for(Language::factory()->create(['code' => 'fr']))->create();
+        TitleSearchEmbedding::factory()->for($french)->pointingAt(4)->create();
+
+        $this->get('/search-all?q=galaxy&lang=fr')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('titles.data', 1)
+                ->where('titles.data.0.id', $french->id)
+            );
+    }
+
     public function test_search_all_blends_semantic_results(): void
     {
         Http::fake(['api.openai.com/*' => Http::response([
