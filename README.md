@@ -52,7 +52,7 @@ Chill is a full-stack app built and run by one developer. It pulls the movie/TV 
 ```mermaid
 flowchart LR
     A[Title + credits] -->|TitleDocumentBuilder| B[OpenAI embeddings<br/>100 titles / request]
-    B --> C[(titles.embedding<br/>pgvector)]
+    B --> C[(title_embeddings<br/>pgvector)]
     C -->|cosine KNN, top 10| D[(title_similarities)]
     D --> E[Reason pipeline]
     E --> F[/title/:id/similar<br/>/graph explorer/]

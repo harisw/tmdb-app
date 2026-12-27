@@ -22,7 +22,7 @@ class EnrichTitleEmbeddingsBatchJob implements ShouldQueue
     public function handle(): void
     {
         $titleIds = Title::withoutGlobalScopes()
-            ->whereNull('embedding')
+            ->whereDoesntHave('embedding')
             ->limit($this->limit)
             ->pluck('id');
 

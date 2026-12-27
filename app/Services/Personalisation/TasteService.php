@@ -17,11 +17,10 @@ class TasteService
     public function recompute(User $user): UserTaste
     {
         $states = $user->titleStates()
-            ->join('titles', 'titles.id', '=', 'user_title_states.title_id')
-            ->whereNotNull('titles.embedding')
+            ->join('title_embeddings', 'title_embeddings.title_id', '=', 'user_title_states.title_id')
             ->latest('user_title_states.updated_at')
             ->limit(self::TASTE_SOURCE_LIMIT)
-            ->get(['user_title_states.*', 'titles.embedding']);
+            ->get(['user_title_states.*', 'title_embeddings.embedding']);
 
         ['sum' => $sum, 'totalWeight' => $totalWeight] = $this->weightedEmbeddingSum($states);
 

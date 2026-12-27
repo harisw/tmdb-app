@@ -127,13 +127,12 @@ class DatabaseBenchmark extends Command
 
         DB::insert(<<<'SQL'
             INSERT INTO titles (name, slug, type, rating, status, popularity, language_id, tmdb_id,
-                                overview, tagline, release_date, embedding, created_at, updated_at)
+                                overview, tagline, release_date, created_at, updated_at)
             SELECT 'Benchmark title ' || g, 'benchmark-title-' || g,
                    CASE WHEN g % 10 = 0 THEN 'tv' ELSE 'movie' END,
                    round((random() * 9 + 1)::numeric, 1), 'Released',
                    round((random() * 100)::numeric, 4), 1, g,
                    repeat('A benchmark overview sentence. ', 18), 'A benchmark tagline', date '2000-01-01' + g,
-                   (SELECT array_agg(random() - 0.5)::vector(1536) FROM generate_series(1, 1536) WHERE g > 0),
                    now(), now()
             FROM generate_series(1, CAST(? AS int)) AS g
         SQL, [self::TITLES]);

@@ -5,7 +5,7 @@ namespace Database\Factories;
 use App\Domain\Enums\TitleType;
 use App\Models\Language;
 use App\Models\Title;
-use App\Services\Llm\OpenAIEmbeddingService;
+use App\Models\TitleEmbedding;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -13,8 +13,6 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  */
 class TitleFactory extends Factory
 {
-    private const EMBEDDING_DIMENSIONS = 1536;
-
     /**
      * Define the model's default state.
      *
@@ -45,8 +43,6 @@ class TitleFactory extends Factory
      */
     public function embedded(array $weights = [0 => 1.0]): static
     {
-        $vector = array_replace(array_fill(0, self::EMBEDDING_DIMENSIONS, 0.0), $weights);
-
-        return $this->state(['embedding' => OpenAIEmbeddingService::vectorArrayToLiteral($vector)]);
+        return $this->has(TitleEmbedding::factory()->weighted($weights), 'embedding');
     }
 }

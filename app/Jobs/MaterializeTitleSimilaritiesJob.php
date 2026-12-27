@@ -38,7 +38,9 @@ class MaterializeTitleSimilaritiesJob implements ShouldBeUnique, ShouldQueue
     {
         $title = Title::withoutGlobalScopes()->findOrFail($this->titleId);
 
-        if (! $title->embedding) {
+        $embedding = $title->embedding?->embedding;
+
+        if (! $embedding) {
             Log::info("Title {$title->slug} has no embeddings");
 
             return;
@@ -49,16 +51,15 @@ class MaterializeTitleSimilaritiesJob implements ShouldBeUnique, ShouldQueue
         /** @var Collection<int, object{id: int, score: float}> $neighbours */
         $neighbours = collect(DB::select(<<<'SQL'
             SELECT
-                t.id,
-                1 - (t.embedding <=> :embedding) AS score
-            FROM titles t
-            WHERE t.id != :id
-              AND t.embedding IS NOT NULL
-            ORDER BY t.embedding <=> :embedding2
+                title_id AS id,
+                1 - (embedding <=> :embedding) AS score
+            FROM title_embeddings
+            WHERE title_id != :id
+            ORDER BY embedding <=> :embedding2
             LIMIT :limit
         SQL, [
-            'embedding' => $title->embedding,
-            'embedding2' => $title->embedding,
+            'embedding' => $embedding,
+            'embedding2' => $embedding,
             'id' => $title->id,
             'limit' => self::TOP_K,
         ]))->filter(fn (object $neighbour) => $neighbour->score > $minScore);
