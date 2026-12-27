@@ -47,4 +47,15 @@ class MoveTitleEmbeddingsMigrationTest extends TestCase
         $this->assertSame([$embedded->id => $literal], TitleEmbedding::pluck('embedding', 'title_id')->all());
         $this->assertSame(OpenAIEmbeddingService::vectorArrayToLiteral(array_replace(array_fill(0, TitleEmbedding::DIMENSIONS, 0), [3 => 1])), $literal);
     }
+
+    public function test_leaves_the_age_of_moved_embeddings_unknown(): void
+    {
+        Title::factory()->embedded()->create();
+        $this->migration('drop_embedding_from_titles_table')->down();
+        $this->migration('create_title_embeddings_table')->down();
+
+        $this->migration('create_title_embeddings_table')->up();
+
+        $this->assertNull(TitleEmbedding::sole()->updated_at);
+    }
 }

@@ -18,8 +18,8 @@ return new class extends Migration
         });
 
         DB::statement('ALTER TABLE title_embeddings ADD COLUMN embedding halfvec(1536) NOT NULL');
-        DB::statement('INSERT INTO title_embeddings (title_id, embedding, created_at, updated_at)
-        SELECT id, embedding::halfvec(1536), now(), now() FROM titles WHERE embedding IS NOT NULL');
+        DB::statement('INSERT INTO title_embeddings (title_id, embedding)
+        SELECT id, embedding::halfvec(1536) FROM titles WHERE embedding IS NOT NULL');
     }
 
     /**
