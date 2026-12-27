@@ -19,8 +19,7 @@ class EnrichSearchEmbeddingsBatchJob implements ShouldQueue
     public function handle(): void
     {
         $titleIds = Title::withoutGlobalScopes()
-            ->whereDoesntHave('searchEmbedding',
-                fn ($query) => $query->where('document_version', SearchDocumentBuilder::VERSION))
+            ->withoutCurrentEmbedding('searchEmbedding', ['document_version' => SearchDocumentBuilder::VERSION])
             ->orderByDesc('popularity')
             ->limit($this->limit)
             ->pluck('id');

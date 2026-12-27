@@ -180,6 +180,27 @@ class Title extends Model
 
     /**
      * @param  Builder<Title>  $query
+     * @param  'embedding'|'searchEmbedding'  $relation
+     * @param  array<string, mixed>  $attributes
+     * @return Builder<Title>
+     */
+    public function scopeWithoutCurrentEmbedding(Builder $query, string $relation, array $attributes = []): Builder
+    {
+        $builtAt = $this->{$relation}()->getRelated()->qualifyColumn('updated_at');
+
+        return $query->whereDoesntHave($relation, fn (Builder $embedding) => $embedding
+            ->where($attributes)
+            ->whereNotNull($builtAt)
+            ->where(fn (Builder $embedding) => $embedding
+                ->whereNull('titles.credits_filled_at')
+                ->orWhereColumn('titles.credits_filled_at', '<', $builtAt)
+                ->orWhereNotExists(TitlePerson::query()
+                    ->whereColumn('title_person.title_id', 'titles.id')
+                    ->whereColumn('title_person.created_at', '>=', $builtAt))));
+    }
+
+    /**
+     * @param  Builder<Title>  $query
      * @param  Builder<Title>  $row
      * @param  Arrayable<int, int>|Builder<Genre>  $genreIds
      * @return Builder<Title>

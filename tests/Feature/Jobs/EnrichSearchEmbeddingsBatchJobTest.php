@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Jobs;
 
+use App\Domain\Enums\CreditJob;
 use App\Jobs\EnrichSearchEmbeddingsBatchJob;
 use App\Jobs\GenerateSearchEmbeddingsChunkJob;
+use App\Models\Person;
 use App\Models\Title;
 use App\Models\TitleSearchEmbedding;
 use App\Services\Search\SearchDocumentBuilder;
@@ -50,5 +52,23 @@ class EnrichSearchEmbeddingsBatchJobTest extends TestCase
         (new EnrichSearchEmbeddingsBatchJob(10))->handle();
 
         Queue::assertNothingPushed();
+    }
+
+    public function test_rebuilds_embeddings_that_are_older_than_a_credit(): void
+    {
+        Queue::fake();
+        $outdated = Title::factory()->create();
+        TitleSearchEmbedding::factory()->for($outdated)->create();
+        $current = Title::factory()->create(['credits_filled_at' => now()]);
+        $current->people()->attach(Person::factory()->create(), ['job' => CreditJob::CAST, 'order' => 0]);
+        $this->travel(1)->hours();
+        TitleSearchEmbedding::factory()->for($current)->create();
+        $outdated->update(['credits_filled_at' => now()]);
+        $outdated->people()->attach(Person::factory()->create(), ['job' => CreditJob::CAST, 'order' => 0]);
+
+        (new EnrichSearchEmbeddingsBatchJob(10))->handle();
+
+        Queue::assertPushed(GenerateSearchEmbeddingsChunkJob::class, 1);
+        Queue::assertPushed(GenerateSearchEmbeddingsChunkJob::class, fn (GenerateSearchEmbeddingsChunkJob $job) => $job->titleIds === [$outdated->id]);
     }
 }
