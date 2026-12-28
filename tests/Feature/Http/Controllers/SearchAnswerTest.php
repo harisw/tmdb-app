@@ -1,0 +1,160 @@
+<?php
+
+namespace Tests\Feature\Http\Controllers;
+
+use App\Domain\Enums\FeatureFlag;
+use App\Models\Genre;
+use App\Models\Title;
+use App\Models\TitleSearchEmbedding;
+use App\Models\User;
+use Database\Factories\TitleSearchEmbeddingFactory;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class SearchAnswerTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        FeatureFlag::SearchAnswers->setActive(true);
+        config(['services.llm.providers' => ['openai'], 'services.openai.key' => 'key']);
+        $this->actingAs(User::factory()->create());
+    }
+
+    /**
+     * @param  list<array{candidate: int, reason: string}>  $picks
+     */
+    private function llmPicks(array $picks): void
+    {
+        Http::fake(fn (Request $request) => str_ends_with($request->url(), '/chat/completions')
+            ? Http::response(['choices' => [['message' => ['content' => json_encode(['picks' => $picks])]]]])
+            : Http::response(['data' => [['index' => 0, 'embedding' => TitleSearchEmbeddingFactory::unitVector(3)]]]));
+    }
+
+    private function searchableTitle(array $overrides = []): Title
+    {
+        $title = Title::factory()->create($overrides);
+        TitleSearchEmbedding::factory()->for($title)->pointingAt(3)->create();
+
+        return $title;
+    }
+
+    public function test_returns_the_picked_titles_with_their_reasons(): void
+    {
+        $title = $this->searchableTitle(['name' => 'Gravity', 'overview' => 'Astronauts are stranded in orbit.', 'runtime' => 91, 'release_date' => '2013-10-03']);
+        $this->llmPicks([['candidate' => 1, 'reason' => 'It runs for 91 minutes.']]);
+
+        $this->getJson('/search/answer?q=space film under two hours')
+            ->assertOk()
+            ->assertJsonCount(1, 'picks')
+            ->assertJsonPath('picks.0.title.id', $title->id)
+            ->assertJsonPath('picks.0.reason', 'It runs for 91 minutes.');
+
+        Http::assertSent(fn (Request $request) => str_contains(
+            $request['messages'][1]['content'] ?? '',
+            "Question: space film under two hours\n\nCandidate 1\nGravity\nAstronauts are stranded in orbit.\nType: movie\nReleased: 2013\nRuntime: 91 minutes",
+        ));
+    }
+
+    public function test_drops_picks_that_are_not_candidates_and_repeats(): void
+    {
+        $title = $this->searchableTitle();
+        $this->llmPicks([
+            ['candidate' => 7, 'reason' => 'Invented.'],
+            ['candidate' => 1, 'reason' => 'Fits.'],
+            ['candidate' => 1, 'reason' => 'Again.'],
+        ]);
+
+        $this->getJson('/search/answer?q=anything')
+            ->assertJsonCount(1, 'picks')
+            ->assertJsonPath('picks.0.title.id', $title->id)
+            ->assertJsonPath('picks.0.reason', 'Fits.');
+    }
+
+    public function test_only_offers_candidates_that_match_the_filters(): void
+    {
+        $this->searchableTitle(['name' => 'Unfiltered']);
+        $comedy = $this->searchableTitle(['name' => 'Filtered']);
+        $comedy->genres()->attach(Genre::factory()->create(['slug' => 'comedy']));
+        $this->llmPicks([['candidate' => 1, 'reason' => 'Fits.'], ['candidate' => 2, 'reason' => 'Fits.']]);
+
+        $this->getJson('/search/answer?q=anything&gen[]=comedy')
+            ->assertJsonCount(1, 'picks')
+            ->assertJsonPath('picks.0.title.id', $comedy->id);
+    }
+
+    public function test_does_not_call_the_llm_without_candidates(): void
+    {
+        $this->llmPicks([]);
+
+        $this->getJson('/search/answer?q=anything')->assertOk()->assertExactJson(['picks' => []]);
+
+        Http::assertNotSent(fn (Request $request) => str_ends_with($request->url(), '/chat/completions'));
+    }
+
+    public function test_asks_the_llm_once_for_a_repeated_question(): void
+    {
+        $this->searchableTitle();
+        $this->llmPicks([['candidate' => 1, 'reason' => 'Fits.']]);
+
+        $this->getJson('/search/answer?q=anything');
+        $this->getJson('/search/answer?q=anything')->assertJsonCount(1, 'picks');
+
+        $this->assertCount(1, Http::recorded(fn (Request $request) => str_ends_with($request->url(), '/chat/completions')));
+    }
+
+    public function test_responds_with_service_unavailable_when_every_provider_fails(): void
+    {
+        $this->searchableTitle();
+        Http::fake(fn (Request $request) => str_ends_with($request->url(), '/chat/completions')
+            ? Http::response(status: 500)
+            : Http::response(['data' => [['index' => 0, 'embedding' => TitleSearchEmbeddingFactory::unitVector(3)]]]));
+
+        $this->getJson('/search/answer?q=anything')->assertServiceUnavailable();
+    }
+
+    public function test_requires_a_question(): void
+    {
+        $this->getJson('/search/answer?gen[]=comedy')->assertUnprocessable()->assertJsonValidationErrors('q');
+    }
+
+    public function test_is_not_found_while_the_flag_is_off(): void
+    {
+        FeatureFlag::SearchAnswers->setActive(false);
+
+        $this->getJson('/search/answer?q=anything')->assertNotFound();
+        $this->get('/search-all')->assertInertia(fn ($page) => $page->where('canAsk', false));
+    }
+
+    public function test_is_limited_to_twenty_questions_a_day(): void
+    {
+        $this->llmPicks([]);
+
+        for ($i = 0; $i < 20; $i++) {
+            $this->getJson('/search/answer?q=anything')->assertOk();
+        }
+
+        $this->getJson('/search/answer?q=anything')->assertTooManyRequests();
+        $this->getJson('/search?q=anything')->assertOk();
+    }
+
+    public function test_guests_cannot_ask(): void
+    {
+        auth()->logout();
+
+        $this->getJson('/search/answer?q=anything')->assertRedirect();
+        $this->get('/search-all')->assertInertia(fn ($page) => $page->where('canAsk', false));
+    }
+
+    public function test_the_find_more_page_offers_answers_and_keeps_its_filters(): void
+    {
+        $this->get('/search-all?gen[]=comedy')->assertInertia(fn ($page) => $page
+            ->where('canAsk', true)
+            ->where('filters', ['q' => null, 'lang' => [], 'gen' => ['comedy'], 'tag' => []]));
+    }
+}

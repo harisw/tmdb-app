@@ -48,8 +48,8 @@ class SearchEvaluateTest extends TestCase
         $sequel = $this->createSearchableTitle('Galaxy Quest Returns');
         Artisan::call('titles:refresh-searchable');
         $this->writeGoldenSet([
-            ['query' => 'galaxy quest', 'category' => 'exact', 'relevant' => [$galaxy->id, $sequel->id]],
-            ['query' => 'astronaut stranded on mars', 'category' => 'descriptive', 'relevant' => [$galaxy->id]],
+            ['query' => 'galaxy quest', 'category' => 'exact', 'relevant' => [$galaxy->slug, $sequel->slug]],
+            ['query' => 'astronaut stranded on mars', 'category' => 'descriptive', 'relevant' => [$galaxy->slug]],
         ]);
 
         $this->artisan('search:evaluate', ['mode' => 'fts', '--golden-set' => $this->goldenSetPath])
@@ -70,7 +70,7 @@ class SearchEvaluateTest extends TestCase
             : Http::response(['data' => [['index' => 0, 'embedding' => TitleSearchEmbeddingFactory::unitVector(3)]]]));
         $martian = TitleSearchEmbedding::factory()->pointingAt(3)->create();
         $this->writeGoldenSet([
-            ['query' => 'astronaut stranded on mars', 'category' => 'descriptive', 'relevant' => [$martian->title_id]],
+            ['query' => 'astronaut stranded on mars', 'category' => 'descriptive', 'relevant' => [$martian->title->slug]],
         ]);
 
         $this->artisan('search:evaluate', ['mode' => 'hyde', '--golden-set' => $this->goldenSetPath])

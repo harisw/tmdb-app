@@ -51,6 +51,13 @@
                 </div>
             </div>
 
+            <SearchAnswer
+                v-if="canAsk && query.q && items.length"
+                :key="JSON.stringify(query)"
+                :filters="query"
+                @open="openModal"
+            />
+
             <div v-if="items" class="w-full mt-10">
                 <h2 class="text-2xl 2xl:text-4xl font-bold mb-6 text-white">Results</h2>
                 <div
@@ -85,6 +92,7 @@ import AppLayout from '../Layouts/AppLayout.vue'
 import TitleModal from '../Components/Modals/TitleModal.vue'
 import TitleCard from '../Components/TitleCard.vue'
 import LoadingSpinner from '../Components/LoadingSpinner.vue'
+import SearchAnswer from '../Components/SearchAnswer.vue'
 import MultiSelect from '../Components/MultiSelect.vue'
 import useInfiniteScroll from '../Composables/useInfiniteScroll.js'
 import useModal from '../Composables/useModal.js'
@@ -96,14 +104,17 @@ const props = defineProps({
     languages: Object,
     tags: Object,
     titles: Object,
+    filters: Object,
+    canAsk: Boolean,
 })
 const { items, loading, sentinel, fetchItems, hasMore, query } = useInfiniteScroll({ titles: () => props.titles })
 const { openModal, closeModal, selectedItem, showModal } = useModal()
 
-const selectedLanguages = ref([])
-const selectedGenres = ref([])
-const selectedTags = ref([])
-const searchKey = ref('')
+const selectedLanguages = ref(props.filters.lang)
+const selectedGenres = ref(props.filters.gen)
+const selectedTags = ref(props.filters.tag)
+const searchKey = ref(props.filters.q ?? '')
+query.value = props.filters
 
 function searchOnClick() {
     query.value = {

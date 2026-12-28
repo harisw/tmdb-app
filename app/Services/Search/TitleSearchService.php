@@ -7,6 +7,7 @@ use App\Data\DTOs\SearchFiltersData;
 use App\Domain\Enums\FeatureFlag;
 use App\Models\Title;
 use App\Services\Catalog\TitleRelations;
+use Closure;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -45,6 +46,18 @@ class TitleSearchService
         return $titles
             ->with(TitleRelations::detail($viewer))
             ->simplePaginate(self::PAGE_SIZE);
+    }
+
+    /**
+     * @param  array<int|string, string|Closure>  $relations
+     * @return Collection<int, Title>
+     */
+    public function top(SearchFiltersData $filters, int $limit, array $relations): Collection
+    {
+        return $this->onlyRanked(Title::query(), $this->rankedIds((string) $filters->q, $filters))
+            ->with($relations)
+            ->limit($limit)
+            ->get();
     }
 
     /**

@@ -20,6 +20,11 @@ export async function searchTitles(q) {
     return { results: data.results ?? [], hasMore: Boolean(data.hasMore) }
 }
 
+export async function askAboutResults(filters) {
+    const { data } = await axios.get('/search/answer', { params: filters })
+    return data.picks
+}
+
 export async function recordTitleEvent(payload) {
     const { data } = await axios.post('/user/title/event', payload)
     return data.data

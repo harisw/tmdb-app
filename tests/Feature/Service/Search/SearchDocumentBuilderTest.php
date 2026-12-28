@@ -50,6 +50,20 @@ class SearchDocumentBuilderTest extends TestCase
         $this->assertStringNotContainsString('Bring him home.', implode("\n", $lines));
     }
 
+    public function test_lists_genres_and_keywords_in_a_stable_order(): void
+    {
+        $title = Title::factory()->create();
+        $title->genres()->attach(Genre::factory()->create(['id' => 1002, 'name' => 'War']));
+        $title->genres()->attach(Genre::factory()->create(['id' => 1001, 'name' => 'Drama']));
+        $title->keywords()->attach(Keyword::factory()->create(['id' => 1002, 'name' => 'rescue']));
+        $title->keywords()->attach(Keyword::factory()->create(['id' => 1001, 'name' => 'mars']));
+
+        $document = $this->build($title);
+
+        $this->assertStringContainsString('Genres: Drama, War', $document);
+        $this->assertStringContainsString('Themes: mars, rescue', $document);
+    }
+
     public function test_omits_empty_sections(): void
     {
         $title = Title::factory()->create(['name' => 'Bare', 'tagline' => null, 'overview' => null]);

@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Data\DTOs\Search\RankingScore;
+use App\Models\Title;
 use App\Services\Search\HybridSearchService;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -39,7 +41,10 @@ class SearchEvaluate extends Command
             };
             $bar->advance();
 
-            return [...$case, ...$this->score($rankedIds->values(), collect($case['relevant']))];
+            $slugs = Title::whereIn('id', $rankedIds)->pluck('slug', 'id');
+            $score = RankingScore::of($rankedIds->map(fn (int $id) => $slugs[$id]), $case['relevant']);
+
+            return [...$case, 'recall' => $score->recall, 'mrr' => $score->reciprocalRank];
         });
         $bar->finish();
         $this->info("Mode: {$mode}, fusion: {$searchService->fusionMethod()->value}");
@@ -63,7 +68,7 @@ class SearchEvaluate extends Command
     }
 
     /**
-     * @return Collection<int, array{query: string, category: string, relevant: array<int, int>}>
+     * @return Collection<int, array{query: string, category: string, relevant: list<string>}>
      */
     private function goldenSet(): Collection
     {
@@ -71,23 +76,7 @@ class SearchEvaluate extends Command
     }
 
     /**
-     * @param  Collection<int, int>  $rankedIds
-     * @param  Collection<int, int>  $relevantIds
-     * @return array{recall: float, mrr: float}
-     */
-    private function score(Collection $rankedIds, Collection $relevantIds): array
-    {
-        $hits = $rankedIds->intersect($relevantIds);
-        $firstHitRank = $hits->keys()->first();
-
-        return [
-            'recall' => $hits->count() / $relevantIds->count(),
-            'mrr' => $firstHitRank === null ? 0.0 : 1 / ($firstHitRank + 1),
-        ];
-    }
-
-    /**
-     * @param  Collection<int, array{query: string, category: string, relevant: array<int, int>, recall: float, mrr: float}>  $scores
+     * @param  Collection<int, array{query: string, category: string, relevant: list<string>, recall: float, mrr: float}>  $scores
      * @return array<int, string|int>
      */
     private function summaryRow(string $category, Collection $scores): array

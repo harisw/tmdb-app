@@ -53,6 +53,7 @@ class GenerateSearchEmbeddingsChunkJob implements ShouldQueue
         $titles = Title::withoutGlobalScopes()
             ->with(SearchDocumentBuilder::relations())
             ->whereIn('id', $this->titleIds)
+            ->orderBy('id')
             ->get()
             ->values();
 

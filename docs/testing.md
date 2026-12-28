@@ -241,6 +241,18 @@ Environment variables passed directly to the test step override `phpunit.xml`, s
 
 ---
 
+## Search benchmark
+
+```bash
+DB_DATABASE=tmdb_eval php artisan migrate
+DB_DATABASE=tmdb_eval php artisan search:benchmark            # replay recorded responses
+DB_DATABASE=tmdb_eval php artisan search:benchmark --record   # call OpenAI for new requests only
+```
+
+It truncates and reseeds its tables, so it refuses any database whose name doesn't end in `_eval`. Recordings are keyed by request, so record with the model settings of the `eval` job in `deploy.yml`.
+
+---
+
 ## End-to-end tests (Playwright)
 
 ```bash
