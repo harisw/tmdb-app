@@ -10,7 +10,7 @@ class CountsSeeder extends Seeder
     public function run(): void
     {
         $this->refresh('genres', 'genre_title', 'genre_id');
-        $this->refresh('languages', 'titles', 'language_id', 'id');
+        $this->refresh('languages', 'titles', 'language_id');
         $this->refresh('keywords', 'keyword_title', 'keyword_id');
         $this->refresh('production_companies', 'title_production_company', 'production_company_id');
         $this->refresh('providers', 'title_providers', 'provider_id', 'DISTINCT title_id');

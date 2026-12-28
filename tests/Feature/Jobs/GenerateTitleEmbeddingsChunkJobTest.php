@@ -5,6 +5,7 @@ namespace Tests\Feature\Jobs;
 use App\Jobs\GenerateTitleEmbeddingsChunkJob;
 use App\Models\Keyword;
 use App\Models\Title;
+use App\Models\TitleEmbedding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -14,13 +15,11 @@ class GenerateTitleEmbeddingsChunkJobTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const DIMENSIONS = 1536;
-
     private function fakeOpenAi(): void
     {
         Http::fake(['api.openai.com/*' => fn (Request $request) => Http::response([
             'data' => collect($request['input'])
-                ->map(fn (string $input, int $i) => ['index' => $i, 'embedding' => array_fill(0, self::DIMENSIONS, 0.1)])
+                ->map(fn (string $input, int $i) => ['index' => $i, 'embedding' => array_fill(0, TitleEmbedding::DIMENSIONS, 0.5)])
                 ->all(),
         ])]);
     }
@@ -38,6 +37,16 @@ class GenerateTitleEmbeddingsChunkJobTest extends TestCase
 
         Http::assertSent(fn (Request $request) => str_contains($request['input'][0], 'heist')
             && ! str_contains($request['input'][0], 'based on novel'));
-        $this->assertNotNull(Title::withoutGlobalScopes()->find($title->id)->embedding);
+        $this->assertModelExists($title->embedding);
+    }
+
+    public function test_replaces_an_existing_embedding(): void
+    {
+        $this->fakeOpenAi();
+        $title = Title::factory()->embedded([0 => 1.0])->create();
+
+        GenerateTitleEmbeddingsChunkJob::dispatchSync([$title->id]);
+
+        $this->assertStringStartsWith('[0.5,0.5,', TitleEmbedding::sole()->embedding);
     }
 }

@@ -84,12 +84,12 @@ use Spatie\SchemalessAttributes\Casts\SchemalessAttributes;
  * @property string|null $enriched_at
  * @property string|null $original_name
  * @property string|null $credits_filled_at
- * @property string|null $embedding
  * @property Carbon|null $similarities_materialized_at
  * @property-read Collection<int, TitlePerson> $cast
  * @property-read int|null $cast_count
  * @property-read Collection<int, TitlePerson> $crew
  * @property-read int|null $crew_count
+ * @property-read TitleEmbedding|null $embedding
  * @property-read Language $language
  * @property-read Collection<int, Provider> $providers
  * @property-read int|null $providers_count
@@ -97,7 +97,6 @@ use Spatie\SchemalessAttributes\Casts\SchemalessAttributes;
  * @property-read int|null $title_providers_count
  *
  * @method static Builder<static>|Title whereCreditsFilledAt($value)
- * @method static Builder<static>|Title whereEmbedding($value)
  * @method static Builder<static>|Title whereEnrichedAt($value)
  * @method static Builder<static>|Title whereExtraAttributes($value)
  * @method static Builder<static>|Title whereOriginalName($value)
@@ -126,8 +125,6 @@ class Title extends Model
     }
 
     protected $guarded = [];
-
-    protected $hidden = ['embedding'];
 
     protected $casts = [
         'runtime' => 'integer',
@@ -316,6 +313,14 @@ class Title extends Model
     public function userState(): HasOne
     {
         return $this->hasOne(UserTitleState::class);
+    }
+
+    /**
+     * @return HasOne<TitleEmbedding, $this>
+     */
+    public function embedding(): HasOne
+    {
+        return $this->hasOne(TitleEmbedding::class);
     }
 
     /**

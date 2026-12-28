@@ -129,7 +129,7 @@ class MeasureDatabaseCostTest extends TestCase
     public function test_runs_the_job_unmeasured_when_the_first_snapshot_fails(): void
     {
         Exceptions::fake();
-        DB::shouldReceive('select')->andThrow(new RuntimeException('Statistics unavailable'));
+        DB::partialMock()->shouldReceive('select')->andThrow(new RuntimeException('Statistics unavailable'));
         Log::spy();
 
         $result = (new MeasureDatabaseCost(['titles']))->handle(new SyncTitlePopularityJob(TitleType::MOVIE), fn () => 'done');

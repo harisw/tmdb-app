@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Title;
+use App\Models\TitleEmbedding;
 use App\Services\KnowledgeGraph\TitleDocumentBuilder;
 use App\Services\Llm\OpenAIEmbeddingService;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -46,11 +47,13 @@ class GenerateTitleEmbeddingsChunkJob implements ShouldQueue
         // index, so $vectors[$i] lines up with $titles[$i].
         $vectors = $embeddingService->embedBatch($documents);
 
-        foreach ($titles as $i => $title) {
-            // pgvector expects the vector as a string: '[0.1,0.2,...]'
-            $title->updateQuietly([
+        TitleEmbedding::upsert(
+            $titles->map(fn (Title $title, int $i) => [
+                'title_id' => $title->id,
                 'embedding' => OpenAIEmbeddingService::vectorArrayToLiteral($vectors[$i]),
-            ]);
-        }
+            ])->all(),
+            ['title_id'],
+            ['embedding'],
+        );
     }
 }

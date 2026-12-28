@@ -14,8 +14,6 @@ class MaterializeTitleSimilaritiesJobTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const DIMENSIONS = 1536;
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -28,11 +26,7 @@ class MaterializeTitleSimilaritiesJobTest extends TestCase
      */
     private function embeddedTitle(array $weights, array $attributes = []): Title
     {
-        $title = Title::factory()->create($attributes);
-        $vector = array_replace(array_fill(0, self::DIMENSIONS, 0.0), $weights);
-        $title->updateQuietly(['embedding' => '['.implode(',', $vector).']']);
-
-        return $title;
+        return Title::factory()->embedded($weights)->create($attributes);
     }
 
     private function materialize(Title $title): void
@@ -96,6 +90,17 @@ class MaterializeTitleSimilaritiesJobTest extends TestCase
         $this->materialize($anchor);
 
         $this->assertEquals(now(), Title::withoutGlobalScopes()->find($anchor->id)->similarities_materialized_at);
+    }
+
+    public function test_skips_a_title_without_an_embedding(): void
+    {
+        $title = Title::factory()->create();
+        $this->embeddedTitle([0 => 1.0]);
+
+        $this->materialize($title);
+
+        $this->assertSame([], $this->storedNeighbourIds($title));
+        $this->assertNull($title->fresh()->similarities_materialized_at);
     }
 
     public function test_queues_a_title_only_once_while_it_is_pending(): void

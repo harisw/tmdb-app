@@ -10,6 +10,7 @@ use App\Models\Keyword;
 use App\Models\Language;
 use App\Models\Provider;
 use App\Models\Title;
+use App\Models\TitleEmbedding;
 use App\Models\TitleProvider;
 use App\Models\TitleSimilarity;
 use App\Services\Llm\OpenAIEmbeddingService;
@@ -26,8 +27,6 @@ use RuntimeException;
  */
 class E2eSeeder extends Seeder
 {
-    private const EMBEDDING_DIMENSIONS = 1536;
-
     private const TITLE_DIMENSION_OFFSET = 64;
 
     /** @var Collection<string, Genre> */
@@ -84,8 +83,8 @@ class E2eSeeder extends Seeder
             'runtime' => 110,
             'overview' => "{$entry['name']} is part of the end-to-end test catalogue.",
             'language_id' => $this->languageId,
-            'embedding' => $this->embedding($entry['genres'], $position),
         ]);
+        $title->embedding()->updateOrCreate([], ['embedding' => $this->embedding($entry['genres'], $position)]);
         $title->genres()->sync($this->genres->only($entry['genres'])->pluck('id'));
 
         return $title;
@@ -97,7 +96,7 @@ class E2eSeeder extends Seeder
     private function embedding(array $genreSlugs, int $position): string
     {
         $genreDimensions = $this->genres->keys()->flip();
-        $vector = array_fill(0, self::EMBEDDING_DIMENSIONS, 0.0);
+        $vector = array_fill(0, TitleEmbedding::DIMENSIONS, 0.0);
 
         foreach ($genreSlugs as $slug) {
             $vector[$genreDimensions[$slug]] = 1.0;

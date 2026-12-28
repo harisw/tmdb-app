@@ -13,14 +13,9 @@ class MaterializeTitleSimilaritiesBatchJobTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const DIMENSIONS = 1536;
-
     private function embeddedTitle(array $attributes = []): Title
     {
-        $title = Title::factory()->create($attributes);
-        $title->updateQuietly(['embedding' => '['.implode(',', array_fill(0, self::DIMENSIONS, 0.1)).']']);
-
-        return $title;
+        return Title::factory()->embedded()->create($attributes);
     }
 
     public function test_refreshes_titles_never_materialized_then_the_oldest_first(): void

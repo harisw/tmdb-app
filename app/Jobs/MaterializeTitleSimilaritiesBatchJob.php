@@ -31,7 +31,7 @@ class MaterializeTitleSimilaritiesBatchJob implements ShouldQueue
     {
         $titleIds = Title::query()
             ->withoutGlobalScopes()
-            ->whereNotNull('embedding')
+            ->whereHas('embedding')
             ->unless($this->includeFresh, fn ($query) => $query->where(fn ($query) => $query
                 ->whereNull('similarities_materialized_at')
                 ->orWhere('similarities_materialized_at', '<', now()->subDays(self::STALE_AFTER_DAYS))))

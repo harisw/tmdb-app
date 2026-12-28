@@ -31,7 +31,7 @@ class RecommendationService
         $row = Title::query()
             ->withoutGlobalScope(TitleTypeScope::class)
             ->select('titles.*')
-            ->whereNotNull('titles.embedding')
+            ->whereHas('embedding')
             ->sorted(TitleSort::POPULAR)
             ->limit(self::ONBOARDING_TITLES_PER_GENRE)
             ->offset($round * self::ONBOARDING_TITLES_PER_GENRE);
@@ -70,9 +70,10 @@ class RecommendationService
             DB::statement("SET LOCAL hnsw.iterative_scan = 'strict_order'");
 
             return Title::with(TitleRelations::detail($viewer))
-                ->whereNotNull('titles.embedding')
+                ->select('titles.*')
+                ->join('title_embeddings', 'title_embeddings.title_id', '=', 'titles.id')
                 ->whereNotIn('titles.id', UserTitleState::select('title_id')->where('user_id', $taste->user_id))
-                ->orderByRaw('titles.embedding <=> ?::vector', [$taste->taste])
+                ->orderByRaw('title_embeddings.embedding <=> ?::halfvec', [$taste->taste])
                 ->simplePaginate(self::PAGE_SIZE);
         });
     }
