@@ -49,4 +49,19 @@ class GenerateTitleEmbeddingsChunkJobTest extends TestCase
 
         $this->assertStringStartsWith('[0.5,0.5,', TitleEmbedding::sole()->embedding);
     }
+
+    public function test_dates_the_embedding_from_when_its_document_was_read(): void
+    {
+        $this->freezeSecond();
+        $readAt = now();
+        Http::fake(['api.openai.com/*' => function () {
+            $this->travel(5)->seconds();
+
+            return Http::response(['data' => [['index' => 0, 'embedding' => array_fill(0, TitleEmbedding::DIMENSIONS, 0.5)]]]);
+        }]);
+
+        GenerateTitleEmbeddingsChunkJob::dispatchSync([Title::factory()->create()->id]);
+
+        $this->assertEquals($readAt, TitleEmbedding::sole()->updated_at);
+    }
 }

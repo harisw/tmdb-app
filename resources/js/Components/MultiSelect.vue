@@ -15,7 +15,7 @@
                     'cursor-not-allowed bg-gray-50': disabled,
                 }"
                 :tabindex="disabled ? -1 : 0"
-                @click="toggleDropdown"
+                @click="openDropdown"
                 @keydown.enter.prevent="toggleDropdown"
                 @keydown.space.prevent="toggleDropdown"
                 @keydown.escape="closeDropdown"
@@ -98,6 +98,7 @@
                         <input
                             type="checkbox"
                             :checked="isSelected(option)"
+                            :aria-label="getItemLabel(option)"
                             class="w-4 h-4 cursor-pointer accent-blue-500"
                             tabindex="-1"
                         />

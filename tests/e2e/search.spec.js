@@ -1,5 +1,5 @@
 import { test, expect } from './support/fixtures.js'
-import { fillerTitles, similarTo, title } from './support/catalogue.js'
+import { fillerTitles, similarTo, title, titlesInGenre } from './support/catalogue.js'
 
 test('quick search opens a title with the titles similar to it', async ({ page }) => {
     const harbor = title('midnight-harbor')
@@ -27,4 +27,20 @@ test('“See all results” continues a quick search on the full results page', 
     await expect(page).toHaveURL(/\/search-all\?q=reel/)
     await expect(page.getByRole('heading', { name: 'Results' })).toBeVisible()
     await expect(page.getByRole('article')).toHaveCount(fillerTitles.length)
+})
+
+test('Find more narrows its results to the genres picked', async ({ page }) => {
+    const picked = [...titlesInGenre('comedy'), ...titlesInGenre('mystery')]
+    await page.goto('/search-all')
+
+    await page.getByLabel('Genre', { exact: true }).click()
+    await page.getByRole('checkbox', { name: 'Comedy' }).click()
+    await page.getByRole('checkbox', { name: 'Mystery' }).click()
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Search', exact: true }).click()
+
+    await expect(page.getByRole('article')).toHaveCount(picked.length)
+    for (const { name } of picked) {
+        await expect(page.getByRole('article', { name })).toBeVisible()
+    }
 })

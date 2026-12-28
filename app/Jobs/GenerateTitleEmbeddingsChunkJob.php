@@ -31,6 +31,7 @@ class GenerateTitleEmbeddingsChunkJob implements ShouldQueue
         OpenAIEmbeddingService $embeddingService,
         TitleDocumentBuilder $documentBuilder
     ): void {
+        $readAt = now();
         $titles = Title::withoutGlobalScopes()
             ->with(['genres', 'collection', 'keywords' => fn ($query) => $query->where('use_in_similarity', true)])
             ->whereIn('id', $this->titleIds)
@@ -51,6 +52,7 @@ class GenerateTitleEmbeddingsChunkJob implements ShouldQueue
             $titles->map(fn (Title $title, int $i) => [
                 'title_id' => $title->id,
                 'embedding' => OpenAIEmbeddingService::vectorArrayToLiteral($vectors[$i]),
+                'updated_at' => $readAt,
             ])->all(),
             ['title_id'],
             ['embedding'],

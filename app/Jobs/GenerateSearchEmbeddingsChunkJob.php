@@ -49,6 +49,7 @@ class GenerateSearchEmbeddingsChunkJob implements ShouldQueue
         // upsert must be cancelled by Postgres before the worker's own deadline.
         $deadline = now()->addSeconds($this->timeout - self::DEADLINE_MARGIN_SECONDS);
 
+        $readAt = now();
         $titles = Title::withoutGlobalScopes()
             ->with(SearchDocumentBuilder::relations())
             ->whereIn('id', $this->titleIds)
@@ -74,7 +75,7 @@ class GenerateSearchEmbeddingsChunkJob implements ShouldQueue
             return;
         }
 
-        DB::transaction(function () use ($titles, $vectors, $remainingSeconds): void {
+        DB::transaction(function () use ($titles, $vectors, $readAt, $remainingSeconds): void {
             // is_local = true scopes the timeout to this transaction, like SET LOCAL.
             DB::select("SELECT set_config('statement_timeout', ?, true)", [
                 (min(self::STATEMENT_TIMEOUT_SECONDS, $remainingSeconds) * 1000).'ms',
@@ -85,6 +86,7 @@ class GenerateSearchEmbeddingsChunkJob implements ShouldQueue
                     'title_id' => $title->id,
                     'embedding' => OpenAIEmbeddingService::vectorArrayToLiteral($vectors[$i]),
                     'document_version' => SearchDocumentBuilder::VERSION,
+                    'updated_at' => $readAt,
                 ])->all(),
                 ['title_id'],
                 ['embedding', 'document_version'],

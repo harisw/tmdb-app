@@ -125,4 +125,19 @@ class GenerateSearchEmbeddingsChunkJobTest extends TestCase
         $this->assertInstanceOf(MeasureDatabaseCost::class, $middleware[0]);
         $this->assertSame(['title_search_embeddings'], $middleware[0]->tables);
     }
+
+    public function test_dates_the_embedding_from_when_its_document_was_read(): void
+    {
+        $this->freezeSecond();
+        $readAt = now();
+        Http::fake(['api.openai.com/*' => function () {
+            $this->travel(5)->seconds();
+
+            return Http::response(['data' => [['index' => 0, 'embedding' => array_fill(0, TitleSearchEmbedding::DIMENSIONS, 0.5)]]]);
+        }]);
+
+        GenerateSearchEmbeddingsChunkJob::dispatchSync([Title::factory()->create()->id]);
+
+        $this->assertEquals($readAt, TitleSearchEmbedding::sole()->updated_at);
+    }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Data\DTOs\SearchFiltersData;
 use App\Domain\Enums\CreditJob;
 use App\Domain\Enums\TitleSort;
 use App\Domain\Enums\TitleType;
@@ -163,6 +164,39 @@ class Title extends Model
         }
 
         return $query->orderByDesc($sort->column())->orderBy('titles.id');
+    }
+
+    /**
+     * @param  Builder<Title>  $query
+     * @return Builder<Title>
+     */
+    public function scopeMatching(Builder $query, SearchFiltersData $filters): Builder
+    {
+        return $query
+            ->when($filters->lang, fn (Builder $titles, array $codes) => $titles->whereIn('titles.language_id', Language::whereIn('code', $codes)->pluck('id')))
+            ->when($filters->gen, fn (Builder $titles, array $slugs) => $titles->whereHas('genres', fn (Builder $genres) => $genres->whereKey(Genre::whereIn('slug', $slugs)->pluck('id'))))
+            ->when($filters->tag, fn (Builder $titles, array $slugs) => $titles->whereHas('keywords', fn (Builder $keywords) => $keywords->whereKey(Keyword::whereIn('slug', $slugs)->pluck('id'))));
+    }
+
+    /**
+     * @param  Builder<Title>  $query
+     * @param  'embedding'|'searchEmbedding'  $relation
+     * @param  array<string, mixed>  $attributes
+     * @return Builder<Title>
+     */
+    public function scopeWithoutCurrentEmbedding(Builder $query, string $relation, array $attributes = []): Builder
+    {
+        $builtAt = $this->{$relation}()->getRelated()->qualifyColumn('updated_at');
+
+        return $query->whereDoesntHave($relation, fn (Builder $embedding) => $embedding
+            ->where($attributes)
+            ->whereNotNull($builtAt)
+            ->where(fn (Builder $embedding) => $embedding
+                ->whereNull('titles.credits_filled_at')
+                ->orWhereColumn('titles.credits_filled_at', '<', $builtAt)
+                ->orWhereNotExists(TitlePerson::query()
+                    ->whereColumn('title_person.title_id', 'titles.id')
+                    ->whereColumn('title_person.created_at', '>=', $builtAt))));
     }
 
     /**

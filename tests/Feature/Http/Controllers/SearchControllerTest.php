@@ -55,10 +55,34 @@ class SearchControllerTest extends TestCase
             ->assertSessionHasErrors('q');
     }
 
-    public function test_search_all_rejects_array_filters(): void
+    public function test_search_all_rejects_malformed_filters(): void
     {
-        $this->get('/search-all?lang[]=en&gen[]=drama&tag[]=space')
-            ->assertSessionHasErrors(['lang', 'gen', 'tag']);
+        $this->get('/search-all?lang=en&gen[0][]=drama&tag[]='.str_repeat('a', 256))
+            ->assertSessionHasErrors(['lang', 'gen.0', 'tag.0']);
+    }
+
+    public function test_search_all_limits_how_many_values_a_filter_takes(): void
+    {
+        $this->get('/search-all?'.http_build_query(['gen' => array_fill(0, 21, 'drama')]))
+            ->assertSessionHasErrors('gen');
+    }
+
+    public function test_search_all_matches_any_value_of_a_filter(): void
+    {
+        [$drama, $comedy] = collect(['drama', 'comedy', 'horror'])
+            ->map(function (string $slug) {
+                $title = Title::factory()->create();
+                $title->genres()->attach(Genre::factory()->create(['slug' => $slug]));
+
+                return $title;
+            });
+
+        $this->get('/search-all?gen[]=drama&gen[]=comedy')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('titles.data', 2)
+                ->where('titles.data', fn ($titles) => $titles->pluck('id')->sort()->values()->all() === [$drama->id, $comedy->id])
+            );
     }
 
     public function test_search_all_is_rate_limited(): void
@@ -171,7 +195,7 @@ class SearchControllerTest extends TestCase
         $english = Language::factory()->create(['code' => 'en']);
         Title::factory()->create(['language_id' => $english->id]);
 
-        $this->get('/search-all?lang=fr')
+        $this->get('/search-all?lang[]=fr')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('TitleSearchAll')
@@ -186,7 +210,7 @@ class SearchControllerTest extends TestCase
         $drama->titles()->attach($inDrama);
         Title::factory()->create();
 
-        $this->get('/search-all?gen=drama')
+        $this->get('/search-all?gen[]=drama')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('TitleSearchAll')
@@ -202,7 +226,7 @@ class SearchControllerTest extends TestCase
         $titles->each(fn ($m) => $m->keywords()->attach($keyword));
         Title::factory()->create(); // no keyword
 
-        $this->get('/search-all?tag=heist')
+        $this->get('/search-all?tag[]=heist')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('TitleSearchAll')
@@ -263,12 +287,29 @@ class SearchControllerTest extends TestCase
         $nameMatch->update(['created_at' => now()->subYear()]);
         $this->refreshSearchIndex();
 
-        $this->get('/search-all?q=galaxy&gen=science-fiction')
+        $this->get('/search-all?q=galaxy&gen[]=science-fiction')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->has('titles.data', 2)
                 ->where('titles.data.0.id', $nameMatch->id)
                 ->where('titles.data.1.id', $keywordMatch->id)
+            );
+    }
+
+    public function test_search_all_finds_filtered_matches_ranked_below_the_result_limit(): void
+    {
+        TitleSearchEmbedding::factory(100)->pointingAt(3)->create();
+        Http::fake(['api.openai.com/*' => Http::response([
+            'data' => [['index' => 0, 'embedding' => TitleSearchEmbeddingFactory::unitVector(3)]],
+        ])]);
+        $french = Title::factory()->for(Language::factory()->create(['code' => 'fr']))->create();
+        TitleSearchEmbedding::factory()->for($french)->pointingAt(4)->create();
+
+        $this->get('/search-all?q=galaxy&lang[]=fr')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('titles.data', 1)
+                ->where('titles.data.0.id', $french->id)
             );
     }
 

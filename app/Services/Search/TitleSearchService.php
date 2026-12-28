@@ -5,7 +5,6 @@ namespace App\Services\Search;
 use App\Data\Contexts\ViewerContext;
 use App\Data\DTOs\SearchFiltersData;
 use App\Domain\Enums\FeatureFlag;
-use App\Models\Language;
 use App\Models\Title;
 use App\Services\Catalog\TitleRelations;
 use Illuminate\Contracts\Pagination\Paginator;
@@ -39,15 +38,11 @@ class TitleSearchService
      */
     public function browse(SearchFiltersData $filters, ViewerContext $viewer): Paginator
     {
-        return Title::query()
-            ->when($filters->lang, fn (Builder $query, string $code) => $query->whereIn('language_id', Language::whereCode($code)->select('id')))
-            ->when($filters->gen, fn (Builder $query, string $slug) => $query->whereHas('genres', fn (Builder $genres) => $genres->where('genres.slug', $slug)))
-            ->when($filters->tag, fn (Builder $query, string $slug) => $query->whereHas('keywords', fn (Builder $keywords) => $keywords->where('keywords.slug', $slug)))
-            ->when(
-                $filters->q,
-                fn (Builder $query, string $text) => $this->onlyRanked($query, $this->rankedIds($text)),
-                fn (Builder $query) => $query->newestFirst(),
-            )
+        $titles = $filters->q
+            ? $this->onlyRanked(Title::query(), $this->rankedIds($filters->q, $filters))
+            : Title::matching($filters)->newestFirst();
+
+        return $titles
             ->with(TitleRelations::detail($viewer))
             ->simplePaginate(self::PAGE_SIZE);
     }
@@ -66,10 +61,10 @@ class TitleSearchService
     /**
      * @return Collection<int, int>
      */
-    private function rankedIds(string $text): Collection
+    private function rankedIds(string $text, SearchFiltersData $filters): Collection
     {
         return FeatureFlag::HydeSearch->isActive()
-            ? $this->ranker->hydeIds($text, self::BROWSE_RANK_LIMIT)
-            : $this->ranker->hybridIds($text, self::BROWSE_RANK_LIMIT);
+            ? $this->ranker->hydeIds($text, self::BROWSE_RANK_LIMIT, $filters)
+            : $this->ranker->hybridIds($text, self::BROWSE_RANK_LIMIT, $filters);
     }
 }
