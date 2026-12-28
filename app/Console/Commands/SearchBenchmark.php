@@ -19,6 +19,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 
@@ -36,16 +37,18 @@ class SearchBenchmark extends Command
     {
         $this->useRecordedResponses();
         $this->call('db:seed', ['--class' => SearchBenchmarkSeeder::class, '--force' => true]);
+        $this->rankVectorsExactly();
         $slugs = Title::pluck('slug', 'id');
 
         $results = [
             'search' => $this->evaluate(
                 'search-golden-set.json',
                 fn (string $query) => $search->hybridIds($query, self::CUTOFF)->map(fn (int $id) => $slugs[$id]),
-                fn (Collection $ranked, array $relevant) => [
-                    'recall' => RankingScore::of($ranked, $relevant)->recall,
-                    'mrr' => RankingScore::of($ranked, $relevant)->reciprocalRank,
-                ],
+                function (Collection $ranked, array $relevant) {
+                    $score = RankingScore::of($ranked, $relevant);
+
+                    return ['recall' => $score->recall, 'mrr' => $score->reciprocalRank];
+                },
             ),
         ];
 
@@ -74,6 +77,11 @@ class SearchBenchmark extends Command
         $this->line($report->toMarkdown());
 
         return $report->passed() ? self::SUCCESS : self::FAILURE;
+    }
+
+    private function rankVectorsExactly(): void
+    {
+        DB::statement('SET enable_indexscan = off');
     }
 
     private function useRecordedResponses(): void

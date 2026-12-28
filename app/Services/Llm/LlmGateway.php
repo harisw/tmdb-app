@@ -31,8 +31,8 @@ class LlmGateway
         ];
         $attempts = [];
 
-        foreach ($this->availableProviders($operation) as $provider) {
-            $attempts[] = $attempt = $this->attempt($operation, $provider, $messages, $parameters, $timeout ?? config('services.llm.timeout'));
+        foreach ($this->availableProviders() as $provider) {
+            $attempts[] = $attempt = $this->attempt($provider, $messages, $parameters, $timeout ?? config('services.llm.timeout'));
 
             if ($attempt->succeeded()) {
                 break;
@@ -48,7 +48,7 @@ class LlmGateway
     /**
      * @return Collection<int, string>
      */
-    private function availableProviders(string $operation): Collection
+    private function availableProviders(): Collection
     {
         /** @var list<string> $providers */
         $providers = config('services.llm.providers');
@@ -61,14 +61,14 @@ class LlmGateway
                 "LLM provider [{$provider}] has no base_url in config/services.php.",
             ))
             ->filter(fn (string $provider) => filled(config("services.{$provider}.key")))
-            ->reject(fn (string $provider) => Cache::has($this->cooldownKey($provider, $operation)));
+            ->reject(fn (string $provider) => Cache::has($this->cooldownKey($provider)));
     }
 
     /**
      * @param  array<int, array{role: string, content: string}>  $messages
      * @param  array<string, mixed>  $operationParameters
      */
-    private function attempt(string $operation, string $provider, array $messages, array $operationParameters, int $timeout): LlmAttempt
+    private function attempt(string $provider, array $messages, array $operationParameters, int $timeout): LlmAttempt
     {
         $config = config("services.{$provider}");
         $parameters = [
@@ -89,7 +89,7 @@ class LlmGateway
                 ])
                 ->throw();
         } catch (ConnectionException|RequestException $e) {
-            $this->coolDown($provider, $operation, $e);
+            $this->coolDown($provider, $e);
             Log::warning('LLM provider failed, trying the next one', ['provider' => $provider, 'error' => $e->getMessage()]);
 
             return new LlmAttempt(
@@ -153,7 +153,7 @@ class LlmGateway
         return in_array($parameters['response_format']['type'] ?? null, ['json_object', 'json_schema'], true);
     }
 
-    private function coolDown(string $provider, string $operation, ConnectionException|RequestException $exception): void
+    private function coolDown(string $provider, ConnectionException|RequestException $exception): void
     {
         $response = $exception instanceof RequestException ? $exception->response : null;
 
@@ -163,7 +163,7 @@ class LlmGateway
 
         $seconds = (int) $response?->header('Retry-After') ?: config('services.llm.cooldown');
 
-        Cache::put($this->cooldownKey($provider, $operation), true, now()->addSeconds($seconds));
+        Cache::put($this->cooldownKey($provider), true, now()->addSeconds($seconds));
     }
 
     private function isTransient(Response $response): bool
@@ -171,8 +171,8 @@ class LlmGateway
         return $response->tooManyRequests() || $response->serverError();
     }
 
-    private function cooldownKey(string $provider, string $operation): string
+    private function cooldownKey(string $provider): string
     {
-        return "llm-cooldown:{$provider}:{$operation}";
+        return "llm-cooldown:{$provider}";
     }
 }

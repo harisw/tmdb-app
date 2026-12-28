@@ -133,7 +133,7 @@ class LlmGatewayTest extends TestCase
         ]);
 
         $this->assertSame('From Groq.', $this->gateway()->generate('hyde', 'Be helpful.', 'lonely robot'));
-        $this->assertFalse(Cache::has('llm-cooldown:openai:hyde'));
+        $this->assertFalse(Cache::has('llm-cooldown:openai'));
     }
 
     public function test_fails_over_when_a_provider_returns_invalid_json_for_a_json_response_format(): void
@@ -150,7 +150,7 @@ class LlmGatewayTest extends TestCase
         $output = $this->gateway()->generate('hyde', 'Be helpful.', 'lonely robot', ['response_format' => ['type' => 'json_schema']]);
 
         $this->assertSame('{"title": "WALL·E"}', $output);
-        $this->assertFalse(Cache::has('llm-cooldown:openai:hyde'));
+        $this->assertFalse(Cache::has('llm-cooldown:openai'));
         Event::assertDispatched(LlmOperationCompleted::class, function (LlmOperationCompleted $event) {
             [$rejected] = $event->attempts;
 
@@ -298,17 +298,6 @@ class LlmGatewayTest extends TestCase
             Event::assertDispatched(LlmOperationCompleted::class, fn (LlmOperationCompleted $event) => ! $event->succeeded()
                 && count($event->attempts) === 2);
         }
-    }
-
-    public function test_a_provider_cooled_down_by_one_operation_still_serves_others(): void
-    {
-        Http::fake([
-            'api.openai.com/*' => Http::sequence()->pushStatus(503)->pushResponse($this->completion('From OpenAI.')),
-            'api.groq.com/*' => $this->completion('From Groq.'),
-        ]);
-
-        $this->assertSame('From Groq.', $this->gateway()->generate('answer', 'Be helpful.', 'first'));
-        $this->assertSame('From OpenAI.', $this->gateway()->generate('hyde', 'Be helpful.', 'second'));
     }
 
     public function test_an_operation_can_set_its_own_timeout(): void
