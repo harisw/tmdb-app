@@ -55,7 +55,7 @@ class GenerateTitleEmbeddingsChunkJob implements ShouldQueue
                 'updated_at' => $readAt,
             ])->all(),
             ['title_id'],
-            ['embedding', 'updated_at'],
+            ['embedding'],
         );
     }
 }

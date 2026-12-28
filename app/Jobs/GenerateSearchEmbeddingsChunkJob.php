@@ -89,7 +89,7 @@ class GenerateSearchEmbeddingsChunkJob implements ShouldQueue
                     'updated_at' => $readAt,
                 ])->all(),
                 ['title_id'],
-                ['embedding', 'document_version', 'updated_at'],
+                ['embedding', 'document_version'],
             );
         });
     }
