@@ -82,7 +82,7 @@ class TitleSearchServiceTest extends TestCase
         Title::factory()->create();
 
         $ids = $this->ids(app(TitleSearchService::class)
-            ->browse(new SearchFiltersData(lang: $language->code, gen: $genre->slug, tag: $keyword->slug), new ViewerContext));
+            ->browse(new SearchFiltersData(lang: [$language->code], gen: [$genre->slug], tag: [$keyword->slug]), new ViewerContext));
 
         $this->assertSame([$match->id], $ids);
     }
@@ -91,7 +91,7 @@ class TitleSearchServiceTest extends TestCase
     {
         Title::factory()->create();
 
-        $this->assertSame([], $this->ids(app(TitleSearchService::class)->browse(new SearchFiltersData(gen: 'no-such-genre'), new ViewerContext)));
+        $this->assertSame([], $this->ids(app(TitleSearchService::class)->browse(new SearchFiltersData(gen: ['no-such-genre']), new ViewerContext)));
     }
 
     public function test_browse_with_a_query_keeps_the_ranked_order(): void

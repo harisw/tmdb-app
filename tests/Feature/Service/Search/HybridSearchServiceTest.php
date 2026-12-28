@@ -311,7 +311,7 @@ class HybridSearchServiceTest extends TestCase
         $inGenre->genres()->attach(Genre::factory()->create(['slug' => 'comedy']));
         Artisan::call('titles:refresh-searchable');
 
-        $matches = $this->service()->lexicalMatches($query, 1, new SearchFiltersData(gen: 'comedy'));
+        $matches = $this->service()->lexicalMatches($query, 1, new SearchFiltersData(gen: ['comedy']));
 
         $this->assertSame([$inGenre->id], $matches->{$list}->keys()->all());
     }
@@ -323,7 +323,7 @@ class HybridSearchServiceTest extends TestCase
         $french = Title::factory()->for(Language::factory()->create(['code' => 'fr']))->create();
         TitleSearchEmbedding::factory()->for($french)->pointingAt(4)->create();
 
-        $scores = $this->service()->semanticScores('lonely robot', 1, new SearchFiltersData(lang: 'fr'));
+        $scores = $this->service()->semanticScores('lonely robot', 1, new SearchFiltersData(lang: ['fr']));
 
         $this->assertSame([$french->id], $scores->keys()->all());
     }
@@ -336,7 +336,7 @@ class HybridSearchServiceTest extends TestCase
         $tagged->keywords()->attach(Keyword::factory()->create(['slug' => 'desert']));
         TitleSearchEmbedding::factory()->for($tagged)->pointingAt(4)->create();
 
-        $ids = $this->service()->hydeIds('post apocalyptic war rig chase', 1, new SearchFiltersData(tag: 'desert'));
+        $ids = $this->service()->hydeIds('post apocalyptic war rig chase', 1, new SearchFiltersData(tag: ['desert']));
 
         $this->assertSame([$tagged->id], $ids->all());
     }
