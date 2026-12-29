@@ -7,12 +7,14 @@ use App\Data\DTOs\Search\BenchmarkReport;
 use App\Data\DTOs\Search\RankingScore;
 use App\Data\DTOs\Search\TitleAnswer;
 use App\Data\DTOs\SearchFiltersData;
+use App\Domain\Enums\FeatureFlag;
 use App\Models\Country;
 use App\Models\Title;
 use App\Services\Llm\HttpRecorder;
 use App\Services\Search\FaithfulnessJudge;
 use App\Services\Search\HybridSearchService;
 use App\Services\Search\TitleAnswerService;
+use App\Services\Search\TitleSearchService;
 use App\Services\Telemetry\Stopwatch;
 use Closure;
 use Database\Seeders\SearchBenchmarkSeeder;
@@ -35,27 +37,36 @@ class SearchBenchmark extends Command
 
     private HttpRecorder $recorder;
 
-    public function handle(HybridSearchService $search, TitleAnswerService $answers, FaithfulnessJudge $judge): int
+    public function handle(HybridSearchService $ranker, TitleSearchService $search, TitleAnswerService $answers, FaithfulnessJudge $judge): int
     {
         $this->useRecordedResponses();
         $this->call('db:seed', ['--class' => SearchBenchmarkSeeder::class, '--force' => true]);
         $this->rankVectorsExactly();
+        FeatureFlag::HydeSearch->setActive(true);
+        $providers = config('services.llm.providers');
         $slugs = Title::pluck('slug', 'id');
         $viewer = new ViewerContext(countryId: Country::where('iso2', SearchBenchmarkSeeder::COUNTRY)->value('id'));
+
+        $scoreRanking = function (Collection $ranked, array $relevant) {
+            $score = RankingScore::of($ranked, $relevant);
+
+            return ['recall' => $score->recall, 'mrr' => $score->reciprocalRank];
+        };
 
         $results = [
             'search' => $this->evaluate(
                 'search-golden-set.json',
-                fn (string $query) => $search->hybridIds($query, self::CUTOFF)->map(fn (int $id) => $slugs[$id]),
-                function (Collection $ranked, array $relevant) {
-                    $score = RankingScore::of($ranked, $relevant);
-
-                    return ['recall' => $score->recall, 'mrr' => $score->reciprocalRank];
-                },
+                fn (string $query) => $ranker->hybridIds($query, self::CUTOFF)->map(fn (int $id) => $slugs[$id]),
+                $scoreRanking,
+            ),
+            'hyde search' => $this->evaluate(
+                'search-golden-set.json',
+                fn (string $query) => $this->through('openai', fn () => $search->top(new SearchFiltersData(q: $query), self::CUTOFF, [])->pluck('slug')),
+                $scoreRanking,
             ),
         ];
 
-        foreach (config('services.llm.providers') as $provider) {
+        foreach ($providers as $provider) {
             $results["{$provider} answers"] = $this->evaluate(
                 'answer-golden-set.json',
                 fn (string $query) => $this->through($provider, fn () => $answers->answer(new SearchFiltersData(q: $query), $viewer)),
@@ -91,6 +102,7 @@ class SearchBenchmark extends Command
     {
         config([
             'cache.default' => 'array',
+            'pennant.default' => 'array',
             'services.openai.key' => config('services.openai.key') ?: 'replay',
             'services.groq.key' => config('services.groq.key') ?: 'replay',
             'services.openrouter.key' => config('services.openrouter.key') ?: 'replay',
