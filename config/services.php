@@ -58,8 +58,14 @@ return [
         'llm_model' => env('GROQ_LLM_MODEL') ?: 'openai/gpt-oss-120b',
         'llm_parameters' => array_filter(['reasoning_effort' => env('GROQ_LLM_REASONING_EFFORT', 'low')]),
     ],
+    'openrouter' => [
+        'key' => env('OPENROUTER_API_KEY'),
+        'base_url' => 'https://openrouter.ai/api/v1',
+        'llm_model' => env('OPENROUTER_LLM_MODEL') ?: 'nvidia/nemotron-3.5-super-vl:free',
+        'llm_parameters' => ['reasoning' => ['effort' => env('OPENROUTER_LLM_REASONING_EFFORT', 'none')]],
+    ],
     'llm' => [
-        'providers' => explode(',', env('LLM_PROVIDERS', 'openai,groq')),
+        'providers' => explode(',', env('LLM_PROVIDERS', 'openai,groq,openrouter')),
         'timeout' => (int) env('LLM_TIMEOUT', 5),
         'cooldown' => (int) env('LLM_COOLDOWN', 60),
     ],

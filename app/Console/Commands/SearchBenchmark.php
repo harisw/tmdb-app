@@ -7,6 +7,7 @@ use App\Data\DTOs\Search\BenchmarkReport;
 use App\Data\DTOs\Search\RankingScore;
 use App\Data\DTOs\Search\TitleAnswer;
 use App\Data\DTOs\SearchFiltersData;
+use App\Models\Country;
 use App\Models\Title;
 use App\Services\Llm\HttpRecorder;
 use App\Services\Search\FaithfulnessJudge;
@@ -39,6 +40,7 @@ class SearchBenchmark extends Command
         $this->call('db:seed', ['--class' => SearchBenchmarkSeeder::class, '--force' => true]);
         $this->rankVectorsExactly();
         $slugs = Title::pluck('slug', 'id');
+        $viewer = new ViewerContext(countryId: Country::where('iso2', SearchBenchmarkSeeder::COUNTRY)->value('id'));
 
         $results = [
             'search' => $this->evaluate(
@@ -55,7 +57,7 @@ class SearchBenchmark extends Command
         foreach (config('services.llm.providers') as $provider) {
             $results["{$provider} answers"] = $this->evaluate(
                 'answer-golden-set.json',
-                fn (string $query) => $this->through($provider, fn () => $answers->answer(new SearchFiltersData(q: $query), new ViewerContext)),
+                fn (string $query) => $this->through($provider, fn () => $answers->answer(new SearchFiltersData(q: $query), $viewer)),
                 fn (TitleAnswer $answer, array $relevant) => [
                     'recall' => RankingScore::of($answer->candidates->pluck('slug'), $relevant)->recall,
                     'mrr' => RankingScore::of($answer->picks->pluck('title.slug'), $relevant)->reciprocalRank,
@@ -90,6 +92,7 @@ class SearchBenchmark extends Command
             'cache.default' => 'array',
             'services.openai.key' => config('services.openai.key') ?: 'replay',
             'services.groq.key' => config('services.groq.key') ?: 'replay',
+            'services.openrouter.key' => config('services.openrouter.key') ?: 'replay',
             'services.langfuse.public_key' => null,
         ]);
 

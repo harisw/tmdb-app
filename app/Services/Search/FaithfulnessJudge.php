@@ -15,7 +15,8 @@ class FaithfulnessJudge
     private const INSTRUCTIONS = <<<'PROMPT'
         You check whether recommendations stick to their source. The user's message holds catalogue entries, each followed by the reason given for recommending it.
 
-        Split every reason into its separate factual claims about the title. Skip opinions and statements about how well the title suits the reader. Mark a claim as supported only when that title's own entry states it or directly implies it. A claim that is true but missing from the entry is not supported.
+        Split every reason into its separate factual claims about the title. Skip opinions and statements about how well the title suits the reader.
+        Mark a claim as supported only when that title's own entry states it or directly implies it. A claim that is true but missing from the entry is not supported.
         PROMPT;
 
     private const RESPONSE_FORMAT = [

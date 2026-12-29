@@ -3,8 +3,14 @@
 namespace Tests\Feature\Http\Controllers;
 
 use App\Domain\Enums\FeatureFlag;
+use App\Domain\Enums\StreamType;
+use App\Models\Country;
 use App\Models\Genre;
+use App\Models\Language;
+use App\Models\ProductionCompany;
+use App\Models\Provider;
 use App\Models\Title;
+use App\Models\TitleProvider;
 use App\Models\TitleSearchEmbedding;
 use App\Models\User;
 use Database\Factories\TitleSearchEmbeddingFactory;
@@ -44,9 +50,16 @@ class SearchAnswerTest extends TestCase
         return $title;
     }
 
+    private function offer(Title $title, Country $country, string $service, StreamType $type): void
+    {
+        TitleProvider::factory()->for($title)->for($country)->for(Provider::factory()->create(['name' => $service]))->create(['type' => $type]);
+    }
+
     public function test_returns_the_picked_titles_with_their_reasons(): void
     {
-        $title = $this->searchableTitle(['name' => 'Gravity', 'overview' => 'Astronauts are stranded in orbit.', 'runtime' => 91, 'release_date' => '2013-10-03']);
+        $title = $this->searchableTitle(['name' => 'Gravity', 'overview' => 'Astronauts are stranded in orbit.', 'runtime' => 91, 'release_date' => '2013-10-03', 'language_id' => Language::factory()->create(['name' => 'English'])]);
+        $title->companies()->attach(ProductionCompany::factory()->create(['name' => 'Heyday Films']));
+        $title->companies()->attach(ProductionCompany::factory()->create(['name' => 'Esperanto Filmoj']));
         $this->llmPicks([['candidate' => 1, 'reason' => 'It runs for 91 minutes.']]);
 
         $this->getJson('/search/answer?q=space film under two hours')
@@ -57,8 +70,33 @@ class SearchAnswerTest extends TestCase
 
         Http::assertSent(fn (Request $request) => str_contains(
             $request['messages'][1]['content'] ?? '',
-            "Question: space film under two hours\n\nCandidate 1\nGravity\nAstronauts are stranded in orbit.\nType: movie\nReleased: 2013\nRuntime: 91 minutes",
+            "Question: space film under two hours\n\nCandidate 1\nGravity\nAstronauts are stranded in orbit.\nType: movie\nReleased: 2013\nRuntime: 91 minutes\nOriginal language: English\nStudios: Heyday Films, Esperanto Filmoj",
         ));
+    }
+
+    public function test_tells_the_llm_where_a_title_streams_in_the_viewers_country(): void
+    {
+        $title = $this->searchableTitle();
+        $here = Country::factory()->create();
+        $this->offer($title, $here, 'Netflix', StreamType::FLATRATE);
+        $this->offer($title, $here, 'Rental Store', StreamType::RENT);
+        $this->offer($title, Country::factory()->create(), 'Elsewhere', StreamType::FLATRATE);
+        $this->actingAs(User::factory()->for($here)->create());
+        $this->llmPicks([]);
+
+        $this->getJson('/search/answer?q=anything on Netflix')->assertOk();
+
+        Http::assertSent(fn (Request $request) => str_ends_with($request['messages'][1]['content'] ?? '', "\nStreams on: Netflix"));
+    }
+
+    public function test_does_not_name_streaming_services_when_the_country_is_unknown(): void
+    {
+        $this->offer($this->searchableTitle(), Country::factory()->create(), 'Netflix', StreamType::FLATRATE);
+        $this->llmPicks([]);
+
+        $this->getJson('/search/answer?q=anything')->assertOk();
+
+        Http::assertSent(fn (Request $request) => isset($request['messages']) && ! str_contains($request['messages'][1]['content'], 'Streams on'));
     }
 
     public function test_drops_picks_that_are_not_candidates_and_repeats(): void

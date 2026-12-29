@@ -7,6 +7,7 @@ use App\Data\DTOs\Search\AnswerPick;
 use App\Data\DTOs\Search\TitleAnswer;
 use App\Data\DTOs\SearchFiltersData;
 use App\Models\Title;
+use App\Models\TitleProvider;
 use App\Services\Catalog\TitleRelations;
 use App\Services\Llm\LlmGateway;
 use Illuminate\Support\Collection;
@@ -21,7 +22,7 @@ class TitleAnswerService
     private const INSTRUCTIONS = <<<'PROMPT'
         You recommend films and series from a catalogue. The user's message holds a question and numbered candidates.
 
-        Pick up to five candidates that answer the question, best first. Every pick must meet every condition in the question, such as length, year, genre or type. Pick nothing when no candidate fits.
+        Pick up to five candidates that answer the question, best first. Every pick must meet every condition in the question, such as length, year, genre, type, original language, studio or streaming service. Pick nothing when no candidate fits.
 
         Name the language the question is written in, then give each pick a one-sentence reason in that same language. Use only facts stated in that candidate's entry, never your own knowledge of the title.
         PROMPT;
@@ -65,18 +66,20 @@ class TitleAnswerService
         $candidates = $this->search->top($filters, self::CANDIDATE_LIMIT, [
             ...TitleRelations::detail($viewer),
             ...SearchDocumentBuilder::relations(),
+            'language',
+            'companies' => fn ($query) => $query->orderBy('production_companies.id'),
         ]);
 
-        return new TitleAnswer($candidates, $candidates->isEmpty() ? collect() : $this->pick((string) $filters->q, $candidates));
+        return new TitleAnswer($candidates, $candidates->isEmpty() ? collect() : $this->pick((string) $filters->q, $candidates, $viewer));
     }
 
     /**
      * @param  Collection<int, Title>  $candidates
      * @return Collection<int, AnswerPick>
      */
-    private function pick(string $question, Collection $candidates): Collection
+    private function pick(string $question, Collection $candidates, ViewerContext $viewer): Collection
     {
-        $entries = $candidates->mapWithKeys(fn (Title $title, int $index) => [$index + 1 => $this->entry($title)]);
+        $entries = $candidates->mapWithKeys(fn (Title $title, int $index) => [$index + 1 => $this->entry($title, $viewer)]);
 
         return collect($this->generate($question, $entries))
             ->unique('candidate')
@@ -115,13 +118,26 @@ class TitleAnswerService
         return json_decode($output, true)['picks'];
     }
 
-    private function entry(Title $title): string
+    private function entry(Title $title, ViewerContext $viewer): string
     {
+        $services = $viewer->countryId ? $this->streamingServices($title) : '';
+
         return collect([
             $this->documents->build($title),
             "Type: {$title->type->value}",
             $title->release_date ? "Released: {$title->release_date->year}" : null,
             $title->runtime ? "Runtime: {$title->runtime} minutes" : null,
+            "Original language: {$title->language->name}",
+            $title->companies->isNotEmpty() ? 'Studios: '.$title->companies->pluck('name')->join(', ') : null,
+            $services ? "Streams on: {$services}" : null,
         ])->filter()->join("\n");
+    }
+
+    private function streamingServices(Title $title): string
+    {
+        return $title->titleProviders
+            ->filter(fn (TitleProvider $offer) => $offer->type->isIncluded())
+            ->pluck('provider.name')
+            ->join(', ');
     }
 }

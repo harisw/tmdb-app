@@ -338,7 +338,7 @@ jobs:
 
         env:
             DB_DATABASE: tmdb_eval
-            LLM_PROVIDERS: openai,groq
+            LLM_PROVIDERS: openai,openrouter
             OPENAI_LLM_MODEL: gpt-6-luna
             OPENAI_LLM_REASONING_EFFORT: none
             SEARCH_FUSION: min-max

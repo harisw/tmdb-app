@@ -77,6 +77,14 @@ class HttpRecorderTest extends TestCase
         $this->assertSame('answer', $this->send(new HttpRecorder($this->path, recording: false), 'question'));
     }
 
+    public function test_recording_reuses_a_response_from_the_same_run(): void
+    {
+        $recorder = new HttpRecorder($this->path, recording: true);
+        $this->send($recorder, 'question', new Response(200, body: 'first'));
+
+        $this->assertSame('first', $this->send($recorder, 'question', new Response(200, body: 'second')));
+    }
+
     public function test_recording_waits_out_a_short_rate_limit(): void
     {
         Sleep::fake();

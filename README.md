@@ -78,7 +78,7 @@ flowchart LR
 
 ### 3. Resilient LLM gateway with observability
 
-- `LlmGateway` fails over across OpenAI-compatible providers (OpenAI → Groq) in a configured order. A provider that returns 429 or 5xx is put on cooldown for a while.
+- `LlmGateway` fails over across OpenAI-compatible providers (OpenAI → Groq → OpenRouter) in a configured order. A provider that returns 429 or 5xx is put on cooldown for a while.
 - Every call fires an `LlmOperationCompleted` event. A queued listener exports it to **Langfuse** over OTLP: one root span per operation and one generation per attempt, so retries and failovers show up in traces.
 
 ### 4. Ingestion and enrichment pipeline
@@ -121,7 +121,7 @@ flowchart LR
 | **Backend**  | Laravel 13, PHP 8.4, spatie/laravel-data, Laravel Pennant (feature flags), Socialite (Google OAuth)                                      |
 | **Frontend** | Vue 3, Inertia.js v2, Pinia, Tailwind CSS v4, daisyUI 5, Reka UI, d3-force, Vite 6                                                       |
 | **Data**     | PostgreSQL 17 + pgvector, `tsvector` full-text search, `pg_trgm`                                                                         |
-| **AI / ML**  | OpenAI embeddings, OpenAI/Groq LLMs via a failover gateway, Langfuse tracing                                                             |
+| **AI / ML**  | OpenAI embeddings, OpenAI/Groq/OpenRouter LLMs via a failover gateway, Langfuse tracing                                                  |
 | **Queues**   | Redis + Laravel Horizon (production), database driver (local)                                                                            |
 | **Infra**    | Docker, Nginx, AWS (EC2, RDS, ECR, S3, Lambda, EventBridge, CloudWatch, SNS, SSM), Cloudflare Workers, Terraform                         |
 | **Quality**  | PHPUnit (600+ tests), Playwright (E2E), PHPStan (Larastan, level 6), Laravel Pint, ESLint, Prettier, Husky + lint-staged, GitHub Actions |
@@ -169,7 +169,7 @@ flowchart TB
     Modules --> MODELS[("Eloquent models<br/>+ viewer scopes")]
     MODELS --> PG[("PostgreSQL<br/>+ pgvector")]
     ING --> EXT["TMDB, Watchmode,<br/>Streaming Availability"]
-    LLM --> AI["OpenAI, Groq"]
+    LLM --> AI["OpenAI, Groq, OpenRouter"]
 ```
 
 | Module              | Responsibility                                                                                                                 |

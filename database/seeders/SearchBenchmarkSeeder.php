@@ -3,7 +3,10 @@
 namespace Database\Seeders;
 
 use App\Domain\Enums\Gender;
+use App\Domain\Enums\StreamType;
 use App\Jobs\GenerateSearchEmbeddingsChunkJob;
+use App\Models\Country;
+use App\Models\CountryProvider;
 use App\Models\Language;
 use App\Models\Title;
 use Illuminate\Database\Seeder;
@@ -14,10 +17,12 @@ use Illuminate\Support\Facades\File;
 use RuntimeException;
 
 /**
- * @phpstan-type Entry array{slug: string, name: string, type: string, language: string, release_date: string|null, runtime: int|null, popularity: float, overview: string, genres: list<string>, keywords: list<string>, companies: list<string>, people: list<array{name: string, job: string}>}
+ * @phpstan-type Entry array{slug: string, name: string, type: string, language: string, release_date: string|null, runtime: int|null, popularity: float, overview: string, genres: list<string>, keywords: list<string>, companies: list<string>, services: list<string>, people: list<array{name: string, job: string}>}
  */
 class SearchBenchmarkSeeder extends Seeder
 {
+    public const COUNTRY = 'US';
+
     private const EMBEDDING_CHUNK = 100;
 
     public function run(): void
@@ -28,8 +33,8 @@ class SearchBenchmarkSeeder extends Seeder
             throw new RuntimeException("Refusing to run on \"{$database}\". This seeder truncates tables, so point DB_DATABASE at a database whose name ends in _eval.");
         }
 
-        DB::statement('TRUNCATE titles, genres, keywords, production_companies, people, languages RESTART IDENTITY CASCADE');
-        $this->call(LanguageSeeder::class);
+        DB::statement('TRUNCATE titles, genres, keywords, production_companies, people, languages, countries, providers RESTART IDENTITY CASCADE');
+        $this->call([LanguageSeeder::class, CountrySeeder::class]);
 
         /** @var list<Entry> $entries */
         $entries = File::json(database_path('eval/catalogue.json'), JSON_THROW_ON_ERROR);
@@ -51,6 +56,8 @@ class SearchBenchmarkSeeder extends Seeder
         $keywords = $this->insertNamed('keywords', $entries->pluck('keywords')->flatten());
         $companies = $this->insertNamed('production_companies', $entries->pluck('companies')->flatten());
         $people = $this->insertNamed('people', $entries->pluck('people.*.name')->flatten(), ['gender' => Gender::NOT_SPECIFIED->value]);
+        $services = $this->insertNamed('providers', $entries->pluck('services')->flatten());
+        $offers = $this->offersFor($services);
         $languages = Language::pluck('id', 'code');
 
         foreach ($entries as $entry) {
@@ -64,10 +71,28 @@ class SearchBenchmarkSeeder extends Seeder
             $title->keywords()->attach($keywords->only($entry['keywords'])->values());
             $title->companies()->attach($companies->only($entry['companies'])->values());
 
+            $title->titleProviders()->createMany($offers->only($entry['services'])->values());
+
             foreach ($entry['people'] as $order => $person) {
                 $title->people()->attach($people[$person['name']], ['job' => $person['job'], 'order' => $order]);
             }
         }
+    }
+
+    /**
+     * @param  Collection<string, int>  $services
+     * @return Collection<string, array{country_provider_id: int, country_id: int, provider_id: int, type: StreamType}>
+     */
+    private function offersFor(Collection $services): Collection
+    {
+        $country = Country::firstWhere('iso2', self::COUNTRY);
+
+        return $services->map(fn (int $providerId) => [
+            'country_provider_id' => CountryProvider::create(['country_id' => $country->id, 'provider_id' => $providerId])->id,
+            'country_id' => $country->id,
+            'provider_id' => $providerId,
+            'type' => StreamType::FLATRATE,
+        ]);
     }
 
     /**

@@ -213,6 +213,22 @@ class LlmGatewayTest extends TestCase
         $this->assertSame(2, $this->requestsTo('api.openai.com'));
     }
 
+    public function test_falls_back_to_openrouter_without_reasoning(): void
+    {
+        config(['services.llm.providers' => ['openai', 'groq', 'openrouter'], 'services.openrouter.key' => 'openrouter-key']);
+        Http::fake([
+            'api.openai.com/*' => Http::response(status: 500),
+            'api.groq.com/*' => Http::response(status: 429),
+            'openrouter.ai/api/v1/chat/completions' => $this->completion('From OpenRouter.'),
+        ]);
+
+        $this->assertSame('From OpenRouter.', $this->gateway()->generate('hyde', 'Be helpful.', 'lonely robot'));
+
+        Http::assertSent(fn (Request $request) => $request->hasHeader('Authorization', 'Bearer openrouter-key')
+            && $request['model'] === 'nvidia/nemotron-3.5-super-vl:free'
+            && $request['reasoning'] === ['effort' => 'none']);
+    }
+
     public function test_skips_providers_without_an_api_key(): void
     {
         config(['services.openai.key' => null]);

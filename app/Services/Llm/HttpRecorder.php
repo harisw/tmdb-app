@@ -87,8 +87,8 @@ class HttpRecorder
             }
 
             if ($response->getStatusCode() === 200) {
-                $this->used[$key] = ['body' => (string) $response->getBody(), 'milliseconds' => (hrtime(true) - $startedAt) / 1e6];
-                $this->write([...$this->recordings, ...$this->used]);
+                $this->recordings[$key] = $this->used[$key] = ['body' => (string) $response->getBody(), 'milliseconds' => (hrtime(true) - $startedAt) / 1e6];
+                $this->write($this->recordings);
                 $response->getBody()->rewind();
             }
 
