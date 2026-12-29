@@ -8,6 +8,7 @@ use App\Domain\Enums\FusionMethod;
 use App\Models\Title;
 use App\Models\TitleSearchEmbedding;
 use App\Services\Llm\OpenAIEmbeddingService;
+use App\Services\Telemetry\LatencyTrace;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -27,6 +28,7 @@ class HybridSearchService
     public function __construct(
         private readonly OpenAIEmbeddingService $embeddingService,
         private readonly HypotheticalDocumentGenerator $documentGenerator,
+        private readonly LatencyTrace $trace,
     ) {}
 
     /**
@@ -73,8 +75,8 @@ class HybridSearchService
 
     public function lexicalMatches(string $text, int $limit = 50, SearchFiltersData $filters = new SearchFiltersData): LexicalMatches
     {
-        $fullText = $this->fullTextMatches($text, $limit, $filters);
-        $trigram = $this->trigramMatches($text, $limit, $filters);
+        $fullText = $this->trace->measure('full_text', fn () => $this->fullTextMatches($text, $limit, $filters));
+        $trigram = $this->trace->measure('trigram', fn () => $this->trigramMatches($text, $limit, $filters));
 
         return new LexicalMatches(
             fullText: $fullText->mapWithKeys(fn (object $match) => [$match->id => (float) $match->score]),
@@ -89,7 +91,9 @@ class HybridSearchService
      */
     public function semanticScores(string $text, int $limit = 50, SearchFiltersData $filters = new SearchFiltersData): Collection
     {
-        return $this->nearestSimilarities($this->queryVector($text), $limit, $filters);
+        $vector = $this->queryVector($text);
+
+        return $this->trace->measure('vector_search', fn () => $this->nearestSimilarities($vector, $limit, $filters));
     }
 
     /**
@@ -97,7 +101,9 @@ class HybridSearchService
      */
     public function hypothesisScores(string $document, int $limit = 50, SearchFiltersData $filters = new SearchFiltersData): Collection
     {
-        return $this->nearestSimilarities($this->cachedVector($document), $limit, $filters);
+        $vector = $this->cachedVector($document);
+
+        return $this->trace->measure('vector_search', fn () => $this->nearestSimilarities($vector, $limit, $filters));
     }
 
     /**
@@ -231,9 +237,10 @@ class HybridSearchService
         return Cache::remember(
             'search-embedding:'.TitleSearchEmbedding::DIMENSIONS.':'.sha1($text),
             now()->addWeek(),
-            fn () => OpenAIEmbeddingService::vectorArrayToLiteral(
-                $this->embeddingService->embedOne($text, TitleSearchEmbedding::DIMENSIONS)
-            ),
+            fn () => OpenAIEmbeddingService::vectorArrayToLiteral($this->trace->measure(
+                'embedding',
+                fn () => $this->embeddingService->embedOne($text, TitleSearchEmbedding::DIMENSIONS),
+            )),
         );
     }
 }

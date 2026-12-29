@@ -29,7 +29,7 @@ test('“See all results” continues a quick search on the full results page', 
     await expect(page.getByRole('article')).toHaveCount(fillerTitles.length)
 })
 
-test('Find more narrows its results to the genres picked', async ({ page }) => {
+test('the search page narrows its results to the genres picked', async ({ page }) => {
     const picked = [...titlesInGenre('comedy'), ...titlesInGenre('mystery')]
     await page.goto('/search-all')
 
@@ -43,4 +43,23 @@ test('Find more narrows its results to the genres picked', async ({ page }) => {
     for (const { name } of picked) {
         await expect(page.getByRole('article', { name })).toBeVisible()
     }
+})
+
+test('a guest asks for picks on the home page and opens one', async ({ page }) => {
+    const harbor = title('midnight-harbor')
+    const reason = 'It is set in a harbor at midnight.'
+    await page.route('**/search/answer?*', async (route) => {
+        const response = await page.request.get('/search', { params: { q: harbor.name } })
+        const { results } = await response.json()
+        await route.fulfill({ json: { picks: [{ title: results.find(({ slug }) => slug === harbor.slug), reason }] } })
+    })
+    await page.goto('/')
+
+    await page.getByRole('searchbox', { name: 'Search a title or describe a mood' }).fill('a mystery by the sea')
+    await page.getByRole('button', { name: 'Get picks' }).click()
+
+    const picks = page.getByRole('region', { name: 'Picks for “a mystery by the sea”' })
+    await expect(picks.getByText(reason)).toBeVisible()
+    await picks.getByRole('button', { name: harbor.name }).click()
+    await expect(page.getByRole('dialog', { name: harbor.name })).toBeVisible()
 })

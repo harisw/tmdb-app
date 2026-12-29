@@ -4,11 +4,13 @@
 
 This project uses **PHPUnit Feature tests** backed by a real **PostgreSQL** database. Tests are located in `tests/Feature/`.
 
-Run all tests:
+Run all tests, split over four processes:
 
 ```bash
-php artisan test
+composer run test
 ```
+
+Each process uses its own database (`tmdb_test_test_1` to `tmdb_test_test_4`), created on the first run, so the database user needs permission to create databases.
 
 Run a specific file:
 
@@ -238,6 +240,18 @@ services:
 The `--health-cmd pg_isready` options make the job wait until PostgreSQL is ready before running tests, preventing flaky "connection refused" failures.
 
 Environment variables passed directly to the test step override `phpunit.xml`, so the same test configuration works locally (pointing at Docker) and in CI (pointing at the service container) without modification.
+
+---
+
+## Search benchmark
+
+```bash
+DB_DATABASE=tmdb_eval php artisan migrate
+DB_DATABASE=tmdb_eval php artisan search:benchmark            # replay recorded responses
+DB_DATABASE=tmdb_eval php artisan search:benchmark --record   # call the live APIs for new requests only
+```
+
+It truncates and reseeds its tables, so it refuses any database whose name doesn't end in `_eval`. Recordings are keyed by request, so record with the model settings of the `eval` job in `deploy.yml`.
 
 ---
 

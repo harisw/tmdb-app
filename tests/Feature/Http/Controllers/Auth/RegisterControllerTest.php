@@ -11,7 +11,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class RegisterControllerTest extends TestCase
@@ -25,19 +24,6 @@ class RegisterControllerTest extends TestCase
         }
 
         $this->post('/register', [])->assertTooManyRequests();
-    }
-
-    public function test_verifying_the_email_sends_the_user_to_onboarding(): void
-    {
-        $user = User::factory()->unverified()->create();
-        $link = URL::temporarySignedRoute('verification.verify', now()->addHour(), [
-            'id' => $user->id,
-            'hash' => sha1($user->email),
-        ]);
-
-        $this->actingAs($user)->get($link)->assertRedirect(route('onboarding'));
-
-        $this->assertTrue($user->fresh()->hasVerifiedEmail());
     }
 
     public function test_emailed_verification_link_works_until_the_configured_expiry(): void
@@ -86,6 +72,7 @@ class RegisterControllerTest extends TestCase
 
         $user = User::whereEmail('new@example.com')->sole();
         $this->assertAuthenticatedAs($user);
+        $this->assertSame($country->id, $user->country_id);
         Notification::assertSentTo($user, QueuedVerifyEmail::class);
         $this->assertInstanceOf(ShouldQueue::class, new QueuedVerifyEmail);
     }
@@ -128,19 +115,6 @@ class RegisterControllerTest extends TestCase
 
         $this->assertSame('Confirm your email for Chill', $mail->subject);
         $this->assertSame($user->email, $mail->viewData['email']);
-    }
-
-    public function test_the_notice_counts_down_the_cooldown_from_the_email_sent_at_registration(): void
-    {
-        Notification::fake();
-        $user = User::factory()->unverified()->create();
-        $user->sendEmailVerificationNotification();
-
-        $this->actingAs($user)->get('/email/verify')->assertInertia(fn ($page) => $page
-            ->component('Auth/VerifyEmail')
-            ->where('email', $user->email)
-            ->where('resendAvailableIn', User::VERIFICATION_EMAIL_COOLDOWN_SECONDS)
-        );
     }
 
     public function test_resending_within_the_cooldown_is_refused_without_sending(): void

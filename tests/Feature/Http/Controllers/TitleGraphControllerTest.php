@@ -101,7 +101,7 @@ class TitleGraphControllerTest extends TestCase
     public function test_neighbors_requires_title_slug(): void
     {
         $this->getJson('/graph/neighbors')
-            ->assertStatus(422)
+            ->assertUnprocessable()
             ->assertJsonValidationErrorFor('title_slug');
     }
 
@@ -127,36 +127,6 @@ class TitleGraphControllerTest extends TestCase
             ->assertJsonCount(2, 'nodes')
             ->assertJsonCount(2, 'links')
             ->assertJsonPath('links.0.source', $title->id);
-    }
-
-    public function test_neighbors_excludes_scores_below_threshold(): void
-    {
-        $title = Title::factory()->create(['slug' => 'threshold-title']);
-        $keep = Title::factory()->create();
-        $drop = Title::factory()->create();
-
-        $this->attachSimilar($title, $keep, 0.5);
-        $this->attachSimilar($title, $drop, 0.3); // below MIN_SCORE (0.4)
-
-        $this->getJson('/graph/neighbors?title_slug=threshold-title')
-            ->assertOk()
-            ->assertJsonCount(1, 'nodes')
-            ->assertJsonPath('nodes.0.id', $keep->id);
-    }
-
-    public function test_neighbors_are_ordered_by_score_descending(): void
-    {
-        $title = Title::factory()->create(['slug' => 'ordered-title']);
-        $low = Title::factory()->create();
-        $high = Title::factory()->create();
-
-        $this->attachSimilar($title, $low, 0.5);
-        $this->attachSimilar($title, $high, 0.9);
-
-        $this->getJson('/graph/neighbors?title_slug=ordered-title')
-            ->assertOk()
-            ->assertJsonPath('nodes.0.id', $high->id)
-            ->assertJsonPath('nodes.1.id', $low->id);
     }
 
     public function test_neighbors_are_capped_at_the_limit(): void

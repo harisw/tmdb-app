@@ -10,6 +10,7 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\TitleController;
 use App\Http\Controllers\TitleGraphController;
 use App\Http\Controllers\ViewerPreferenceController;
+use App\Http\Middleware\LogSearchLatency;
 use Illuminate\Support\Facades\Route;
 
 require __DIR__.'/auth.php';
@@ -23,9 +24,14 @@ Route::get('/provider/all', [ProviderController::class, 'index'])->name('all-pro
 Route::get('/provider/{provider}', [ProviderController::class, 'show'])->name('titles-by-provider');
 Route::get('/tags', [KeywordController::class, 'index'])->name('all-tags');
 Route::get('/tag/{keyword}', [KeywordController::class, 'show'])->name('titles-by-keyword');
-Route::middleware('throttle:40,1')->group(function () {
-    Route::get('/search', [SearchController::class, 'search'])->name('search-title');
-    Route::get('/search-all', [SearchController::class, 'searchAll'])->name('search-all-title');
+Route::middleware(LogSearchLatency::class)->group(function () {
+    Route::middleware('throttle:40,1')->group(function () {
+        Route::get('/search', [SearchController::class, 'search'])->name('search-title');
+        Route::get('/search-all', [SearchController::class, 'searchAll'])->name('search-all-title');
+    });
+    Route::get('/search/answer', [SearchController::class, 'answer'])
+        ->middleware('throttle:search-answer')
+        ->name('search-answer');
 });
 
 Route::get('/graph', [TitleGraphController::class, 'index'])->name('title-graph');

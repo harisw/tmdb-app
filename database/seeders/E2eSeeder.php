@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Domain\Enums\FeatureFlag;
 use App\Domain\Enums\StreamType;
 use App\Models\Country;
 use App\Models\CountryProvider;
@@ -64,6 +65,7 @@ class E2eSeeder extends Seeder
         $this->seedProviders($catalogue, $titles, $fillers);
         $this->seedSimilarities($catalogue['similarities'], $titles);
 
+        FeatureFlag::SearchAnswers->setActive(true);
         $this->call(CountsSeeder::class);
         Artisan::call('titles:refresh-searchable');
     }

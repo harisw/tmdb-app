@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { usePage, Link, router } from '@inertiajs/vue3'
-import { Play } from 'lucide-vue-next'
+import { Play, Search } from 'lucide-vue-next'
 import useBaseUrl from '../Composables/useBaseUrl.js'
 import AccountMenu from './AccountMenu.vue'
 import CountrySwitcher from './CountrySwitcher.vue'
@@ -127,6 +127,20 @@ const isAuthenticated = computed(() => !!user.value)
 
                 <!-- End: auth / profile -->
                 <div class="navbar-end gap-2">
+                    <Link
+                        :href="baseUrl + '/search-all'"
+                        aria-label="Search"
+                        :class="
+                            button({
+                                intent: 'link',
+                                responsive: true,
+                                class: 'gap-1.5 max-xl:btn-circle max-lg:size-10',
+                            })
+                        "
+                    >
+                        <Search class="size-5 lg:size-4" />
+                        <span class="hidden xl:inline">Search</span>
+                    </Link>
                     <!-- Mobile gets these in the sliding sidebar's bottom bar instead
                          (see MobileSidebar.vue) so they aren't stranded next to the
                          hamburger, floating above the drawer. -->

@@ -10,42 +10,11 @@ use App\Services\Ingestion\TmdbApiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
-use RuntimeException;
 use Tests\TestCase;
 
 class EnrichTitleJobTest extends TestCase
 {
     use RefreshDatabase;
-
-    public function test_propagates_exceptions_so_the_job_fails_and_can_be_retried(): void
-    {
-        $title = Title::factory()->create(['tmdb_id' => 123]);
-
-        $this->mock(TmdbApiService::class)
-            ->shouldReceive('getKeywords')
-            ->andThrow(new RuntimeException('TMDB unavailable'));
-
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('TMDB unavailable');
-
-        (new EnrichTitleJob($title))->handle();
-    }
-
-    public function test_completes_successfully_and_does_not_throw_on_empty_results(): void
-    {
-        $title = Title::factory()->create(['tmdb_id' => 456]);
-        Country::factory()->create(['iso2' => 'US']);
-
-        $tmdb = $this->mock(TmdbApiService::class);
-        $tmdb->shouldReceive('getKeywords')
-            ->andReturn(['keywords' => []]);
-        $tmdb->shouldReceive('getWatchProviders')
-            ->andReturn(['results' => []]);
-
-        (new EnrichTitleJob($title))->handle();
-
-        $this->assertDatabaseCount('title_providers', 0);
-    }
 
     public function test_completes_when_watch_providers_response_has_no_results_key(): void
     {

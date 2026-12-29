@@ -1,39 +1,37 @@
 <template>
-    <div class="w-full">
-        <label v-if="label" :for="inputId" class="block mb-2 text-sm font-medium text-white font-semibold">
+    <div ref="root" class="w-full">
+        <label v-if="label" :for="inputId" class="mb-2 block text-sm font-medium text-white">
             {{ label }}
-            <span v-if="required" class="text-red-500">*</span>
+            <span v-if="required" class="text-glow-red">*</span>
         </label>
 
-        <div class="relative" :class="{ 'opacity-60': disabled }">
+        <div class="relative">
             <div
-                class="flex items-center min-h-[42px] px-2 pr-10 bg-white border rounded-md cursor-pointer transition-all"
-                :class="{
-                    'border-gray-300 hover:border-gray-400': !isOpen && !error,
-                    'border-blue-500 ring-4 ring-blue-100': isOpen && !error,
-                    'border-red-500': error,
-                    'cursor-not-allowed bg-gray-50': disabled,
-                }"
-                :tabindex="disabled ? -1 : 0"
+                :class="
+                    field({
+                        open: isOpen,
+                        disabled,
+                        state: error ? 'error' : 'default',
+                        class: 'flex min-h-11 cursor-pointer items-center py-1.5 pr-10 pl-3',
+                    })
+                "
                 @click="openDropdown"
-                @keydown.enter.prevent="toggleDropdown"
-                @keydown.space.prevent="toggleDropdown"
-                @keydown.escape="closeDropdown"
             >
-                <div class="flex flex-wrap items-center flex-1 gap-1">
+                <div class="flex flex-1 flex-wrap items-center gap-1.5">
                     <span
                         v-for="item in selectedItems"
                         :key="getItemValue(item)"
-                        class="inline-flex items-center gap-1 px-2 py-1 text-sm text-white bg-blue-500 rounded"
+                        class="inline-flex items-center gap-1 rounded-full bg-madder py-1 pr-1 pl-3 text-sm text-white"
                     >
                         {{ getItemLabel(item) }}
                         <button
                             type="button"
-                            class="flex items-center justify-center w-4 h-4 text-white transition-colors rounded hover:bg-black/20"
+                            :aria-label="`Remove ${getItemLabel(item)}`"
+                            class="grid size-6 cursor-pointer place-items-center rounded-full transition-colors hover:bg-black/25 focus-visible:outline-2 focus-visible:outline-white"
                             :disabled="disabled"
                             @click.stop="removeItem(item)"
                         >
-                            ×
+                            <X class="size-3.5" />
                         </button>
                     </span>
                     <input
@@ -41,81 +39,64 @@
                         ref="searchInput"
                         v-model="searchQuery"
                         type="text"
+                        autocomplete="off"
                         :placeholder="selectedItems.length === 0 ? placeholder : ''"
-                        class="flex-1 min-w-[120px] px-1 py-1 text-sm bg-transparent border-none outline-none placeholder:text-gray-400"
+                        class="min-w-24 flex-1 border-none bg-transparent py-1 text-sm outline-none placeholder:text-white/40"
                         :disabled="disabled"
                         @focus="openDropdown"
                         @keydown.down.prevent="navigateDown"
                         @keydown.up.prevent="navigateUp"
                         @keydown.enter.prevent="selectHighlighted"
+                        @keydown.escape="closeDropdown"
+                        @keydown.tab="closeDropdown"
                         @keydown.backspace="handleBackspace"
                     />
                 </div>
-                <div
-                    class="absolute text-gray-600 transition-transform pointer-events-none right-3 top-1/2 -translate-y-1/2"
-                    :class="{ 'rotate-180': isOpen }"
-                >
-                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                        <path
-                            d="M3.5 5.25L7 8.75L10.5 5.25"
-                            stroke="currentColor"
-                            stroke-width="1.5"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        />
-                    </svg>
-                </div>
+                <ChevronDown
+                    class="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-white/50"
+                />
             </div>
 
-            <transition
-                enter-active-class="transition duration-150 ease-out"
-                enter-from-class="opacity-0"
-                enter-to-class="opacity-100"
-                leave-active-class="transition duration-150 ease-in"
-                leave-from-class="opacity-100"
-                leave-to-class="opacity-0"
+            <div
+                v-if="isOpen"
+                class="absolute inset-x-0 z-50 mt-1 max-h-60 animate-popover-in overflow-y-auto rounded-field border border-white/10 bg-base-200 py-1 text-base-content shadow-xl motion-reduce:animate-none"
             >
+                <p v-if="filteredOptions.length === 0" class="p-3 text-center text-sm text-white/60">
+                    {{ emptyText }}
+                </p>
                 <div
-                    v-if="isOpen"
-                    class="absolute left-0 right-0 z-50 mt-1 overflow-y-auto bg-white border border-gray-300 rounded-md shadow-lg max-h-60"
+                    v-for="(option, index) in filteredOptions"
+                    :key="getItemValue(option)"
+                    :class="optionRow({ highlighted: index === highlightedIndex })"
+                    @click="toggleOption(option)"
+                    @mouseenter="highlightedIndex = index"
                 >
-                    <div v-if="filteredOptions.length === 0" class="px-3 py-3 text-sm text-center text-gray-600">
-                        {{ emptyText }}
-                    </div>
-                    <div
-                        v-for="(option, index) in filteredOptions"
-                        :key="getItemValue(option)"
-                        class="flex items-center gap-2 px-3 py-2.5 cursor-pointer transition-colors"
-                        :class="{
-                            'bg-blue-50': isSelected(option),
-                            'hover:bg-blue-100': isSelected(option),
-                            'bg-gray-100': !isSelected(option) && index === highlightedIndex,
-                            'hover:bg-gray-100': !isSelected(option),
-                        }"
-                        @click="toggleOption(option)"
-                        @mouseenter="highlightedIndex = index"
-                    >
-                        <input
-                            type="checkbox"
-                            :checked="isSelected(option)"
-                            :aria-label="getItemLabel(option)"
-                            class="w-4 h-4 cursor-pointer accent-blue-500"
-                            tabindex="-1"
-                        />
-                        <span class="text-sm">{{ getItemLabel(option) }}</span>
-                    </div>
+                    <input
+                        type="checkbox"
+                        :checked="isSelected(option)"
+                        :aria-label="getItemLabel(option)"
+                        class="size-4 cursor-pointer accent-madder"
+                        tabindex="-1"
+                    />
+                    <span class="text-sm">{{ getItemLabel(option) }}</span>
                 </div>
-            </transition>
+            </div>
         </div>
 
-        <div v-if="error" class="mt-1 text-sm text-red-500">
-            {{ error }}
-        </div>
+        <p v-if="error" class="mt-1 text-sm text-glow-red">{{ error }}</p>
     </div>
 </template>
 
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ChevronDown, X } from 'lucide-vue-next'
+import { field } from '../variants/field.js'
+import { tv } from '../variants/tv.js'
+
+const optionRow = tv({
+    base: 'flex min-h-11 cursor-pointer items-center gap-3 px-3',
+    variants: { highlighted: { true: 'bg-white/10' } },
+})
 
 const props = defineProps({
     modelValue: {
@@ -166,6 +147,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'change'])
 
+const root = ref(null)
 const isOpen = ref(false)
 const searchQuery = ref('')
 const searchInput = ref(null)
@@ -231,11 +213,6 @@ const removeItem = (item) => {
     toggleOption(item)
 }
 
-const toggleDropdown = () => {
-    if (props.disabled) return
-    isOpen.value ? closeDropdown() : openDropdown()
-}
-
 const openDropdown = () => {
     if (props.disabled) return
     isOpen.value = true
@@ -272,7 +249,7 @@ const handleBackspace = (e) => {
 }
 
 const handleClickOutside = (e) => {
-    if (!e.target.closest('.relative')) {
+    if (!root.value?.contains(e.target)) {
         closeDropdown()
     }
 }

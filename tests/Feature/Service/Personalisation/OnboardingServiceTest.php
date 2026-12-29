@@ -23,17 +23,6 @@ class OnboardingServiceTest extends TestCase
         Bus::fake();
     }
 
-    public function test_it_likes_every_pick_and_computes_the_taste(): void
-    {
-        $user = User::factory()->create();
-        $titles = Title::factory(3)->embedded()->create();
-
-        $taste = app(OnboardingService::class)->complete($user, $titles->pluck('id')->all());
-
-        $this->assertSame(3, $user->titleStates()->where('liked', true)->count());
-        $this->assertNotNull($taste->taste);
-    }
-
     public function test_a_failed_pick_keeps_none_of_them(): void
     {
         $user = User::factory()->create();

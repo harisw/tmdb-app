@@ -46,6 +46,18 @@ class GenerateSearchEmbeddingsChunkJobTest extends TestCase
             && count($request['input']) === 2);
     }
 
+    public function test_embeds_titles_in_a_stable_order(): void
+    {
+        $this->fakeOpenAi();
+        Title::factory()->create(['id' => 1002, 'name' => 'Second']);
+        Title::factory()->create(['id' => 1001, 'name' => 'First']);
+
+        GenerateSearchEmbeddingsChunkJob::dispatchSync([1001, 1002]);
+
+        Http::assertSent(fn (Request $request) => str_starts_with($request['input'][0], 'First')
+            && str_starts_with($request['input'][1], 'Second'));
+    }
+
     public function test_overwrites_a_stale_embedding_version(): void
     {
         $this->fakeOpenAi();

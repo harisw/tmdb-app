@@ -36,7 +36,7 @@ npm run lint         # ESLint over resources/js
 npm run format       # Prettier write
 npm run format:check # Prettier check, as CI runs it
 
-composer run test                                     # config:clear, then full suite
+composer run test                                     # config:clear, then full suite in 4 processes
 php artisan test --compact tests/Feature/Some/File.php # single file
 php artisan test --compact --filter=testName          # single test
 vendor/bin/pint --dirty                               # format changed PHP
@@ -44,9 +44,9 @@ composer analyse                                      # PHPStan (level 6); run b
 npm run test:e2e                                      # Playwright E2E; needs `npm run build` first
 ```
 
-CI's `test` job runs `composer analyse` before the test suite, so a PHPStan error fails the PR without any test running. The `e2e` job runs the Playwright suite, and `deploy` waits for it.
+CI's `test` job runs `composer analyse` before the test suite, so a PHPStan error fails the PR without any test running. The `e2e` job runs the Playwright suite and the `eval` job runs `search:benchmark`; `deploy` waits for both.
 
-Project Artisan commands: `titles:refresh-searchable`, `admin:grant {username}`, `admin:revoke {username}`, `run:job`, `search:evaluate`, `search:explain`, `db:benchmark`, `db:export`.
+Project Artisan commands: `titles:refresh-searchable`, `admin:grant {username}`, `admin:revoke {username}`, `run:job`, `search:evaluate`, `search:explain`, `search:benchmark`, `db:benchmark`, `db:export`.
 
 ### Tests need a real PostgreSQL database
 
@@ -64,7 +64,7 @@ Project Artisan commands: `titles:refresh-searchable`, `admin:grant {username}`,
 
 ## Architecture Overview
 
-Laravel + Vue 3 SPA bridged by **Inertia.js v2**. `routes/api.php` is deliberately empty — every route lives in `routes/web.php` so it shares the session, CSRF and viewer cookies. Pages receive data as Inertia props. Five component-level JSON endpoints (`title-show`, `title-similar`, `search-title`, `title-graph-neighbors`, `user.post-title-event`) also live there, and the client reaches them only through `resources/js/utils/api.js`; ESLint blocks `fetch` and `axios` elsewhere.
+Laravel + Vue 3 SPA bridged by **Inertia.js v2**. `routes/api.php` is deliberately empty — every route lives in `routes/web.php` so it shares the session, CSRF and viewer cookies. Pages receive data as Inertia props. Six component-level JSON endpoints (`title-show`, `title-similar`, `search-title`, `search-answer`, `title-graph-neighbors`, `user.post-title-event`) also live there, and the client reaches them only through `resources/js/utils/api.js`; ESLint blocks `fetch` and `axios` elsewhere.
 
 `Title` is the central model: movies and TV live in one table discriminated by `type`. Genres, keywords, production companies, providers and people are many-to-many; language is a direct FK.
 
@@ -89,11 +89,12 @@ Each module exposes a few entry services; the rest of its classes are internal, 
 | --- | --- | --- | --- |
 | `Catalog` | `TitleBrowseService` (browse rows, paginated listings, title detail), `TitleRelations` (viewer eager loads, for other modules), `TmdbImage` | | Genre, Provider, Keyword, Language, Title controllers; title resources |
 | `Ingestion` | `TitleService`, `TmdbApiService`, `WatchProviderSyncService`, `Credits/TmdbCreditService`, `Providers/ProviderCatalogImporter`, `Providers/TitleProviderWriter`, `Providers/WatchmodeService`, `Providers/StreamingAvailabilityService` | `TmdbCreditNormalizer`, `TmdbCreditSelector`, `ProviderCatalog`, `ProviderMerger` | `Fetch*`, `Enrich*`, `Import*` jobs, `TitlesBatchInsertJob`, `Pipelines/Stages`, seeders |
-| `Search` | `TitleSearchService` (quick search, Find more), `HybridSearchService` (ranking), `SearchDocumentBuilder` | `HypotheticalDocumentGenerator` | `SearchController`, search-embedding jobs, `search:*` commands |
+| `Search` | `TitleSearchService` (quick search, search page), `TitleAnswerService` (LLM picks), `HybridSearchService` (ranking), `SearchDocumentBuilder` | `HypotheticalDocumentGenerator`, `FaithfulnessJudge` | `SearchController`, search-embedding jobs, `search:*` commands |
 | `KnowledgeGraph` | `GraphService` (neighbourhoods, similar titles), `ConstellationService`, `ReasonBuilderService`, `TitleDocumentBuilder` | | `TitleGraphController`, `TitleController@similar`, `HomeController`, embedding and similarity jobs |
 | `Personalisation` | `TitleInteractionService`, `TasteService`, `RecommendationService`, `OnboardingService`, `UserTitleListService` | | `TitleEventController`, `UserTitleListController`, `OnboardingController`, `HomeController`, `RefreshStaleTastesJob` |
 | `Accounts` | `UserService` (registration, Google sign-in, password reset, profile), `AvatarService` | | Auth controllers, `ProfileController`, `ViewerPreferenceController`, `admin:*` commands |
 | `Llm` (platform) | `LlmGateway`, `OpenAIEmbeddingService` | | Search, Personalisation, the title and search embedding jobs |
+| `Telemetry` (platform) | `LatencyTrace` (steps of a search request), `Stopwatch` (elapsed milliseconds) | | Search, Llm, `LogSearchLatency` middleware, `MeasureDatabaseCost` job middleware, `search:benchmark` |
 | `Database` (ops) | `QueryCounter` | | `MeasureDatabaseCost` job middleware, `db:*` commands |
 
 Each folder holds one kind of class:
@@ -148,7 +149,11 @@ Nothing runs on title creation: credits arrive later, so `EnrichTitleEmbeddingsB
 
 Full-text search reads the `searchable_titles` materialized view (`SearchableTitle` model) using PostgreSQL tsvector. It is not maintained transactionally — `titles:refresh-searchable` rebuilds it, scheduled every six hours, so newly ingested titles stay unsearchable until it runs.
 
-`HybridSearchService` fuses full-text, trigram and semantic lists with the method in `config/search.php` (`SEARCH_FUSION`: `rrf`, `min-max` or `z-score`, see `App\Domain\Enums\FusionMethod`). Every ranker applies the language, genre and tag filters (`Title::matching()`; any value of a filter matches, and every filter must match) inside its own query, before its limit; filtering a ranked list afterwards loses matches. The scope resolves slugs to ids first, because Postgres can't estimate a subquery's matches and then sorts a whole language instead of using the vector index. Rankers return ordered title ids, and `TitleSearchService` turns them into results in rank order. Behind the `hyde-search` Pennant flag, `TitleSearchService::browse()` (the Find more page) replaces the semantic list with HyDE: `HypotheticalDocumentGenerator` asks an LLM for JSON holding a title guess and a catalogue entry shaped like `SearchDocumentBuilder` output; the entry is embedded and the title guess is run through full-text search. HyDE is skipped for queries under `HYDE_MIN_WORDS` words or when a title name already matches the query closely. LLM calls go through `App\Services\Llm\LlmGateway`, which fails over across the OpenAI-compatible providers in `services.llm.providers`, cools down providers after 429/5xx, and fires one `LlmOperationCompleted` per call (exported to Langfuse as an OTLP root span with a generation per attempt by a queued listener). Score changes with `php artisan search:evaluate {fts|semantic|hybrid|hyde}`.
+`HybridSearchService` fuses full-text, trigram and semantic lists with the method in `config/search.php` (`SEARCH_FUSION`: `rrf`, `min-max` or `z-score`, see `App\Domain\Enums\FusionMethod`). Every ranker applies the language, genre and tag filters (`Title::matching()`; any value of a filter matches, and every filter must match) inside its own query, before its limit; filtering a ranked list afterwards loses matches. The scope resolves slugs to ids first, because Postgres can't estimate a subquery's matches and then sorts a whole language instead of using the vector index. Rankers return ordered title ids, and `TitleSearchService` turns them into results in rank order. Behind the `hyde-search` Pennant flag, `TitleSearchService::browse()` (the `/search-all` page) replaces the semantic list with HyDE: `HypotheticalDocumentGenerator` asks an LLM for JSON holding a title guess and a catalogue entry shaped like `SearchDocumentBuilder` output; the entry is embedded and the title guess is run through full-text search. HyDE is skipped for queries under `HYDE_MIN_WORDS` words or when a title name already matches the query closely. LLM calls go through `App\Services\Llm\LlmGateway`, which fails over across the OpenAI-compatible providers in `services.llm.providers`, cools down providers after 429/5xx, and fires one `LlmOperationCompleted` per call (exported to Langfuse as an OTLP root span with a generation per attempt by a queued listener). Score changes with `php artisan search:evaluate {fts|semantic|hybrid|hyde}`.
+
+`TitleAnswerService` (behind `search-answers`, open to guests, limited by `config('search.question_limits')`) sends the top 10 results to the LLM, which picks up to five by candidate number and gives each a reason drawn only from that title's entry.
+
+`search:benchmark` scores Recall@10, MRR, faithfulness and p95 latency against `config('search.limits')`, on the catalogue and golden sets in `database/eval`. It replays `database/eval/recordings.json.gz`, so changing a prompt, model or search document fails CI until you run it with `--record` and commit the file.
 
 ### Shared Inertia props
 
@@ -160,7 +165,7 @@ Full-text search reads the `searchable_titles` materialized view (`SearchableTit
 - **Feature flags** use Laravel Pennant keyed by `App\Domain\Enums\FeatureFlag`, toggled at `/admin/feature-flags` behind `can:admin`. Read and set them with `FeatureFlag::isActive()` and `setActive()`, which keep Pennant's `global` scope in one place. Without it, a web request would store the flag against the signed-in user, and the scheduler would never read it.
 - **Title listings rank ids, then load rows.** `TitleBrowseService` sorts and filters on `titles.id` plus the sort column, which the `(type, <sort> DESC, id)` indexes answer without touching the heap, and only then loads the page's rows with their relations. Selecting `titles.*` while walking a sort order reads every skipped row in full.
 - **Repositories** exist only for `Person` and `TitlePerson` (`app/Repositories/Contracts/`). Everything else goes through services or Eloquent directly — don't add repositories elsewhere for symmetry.
-- **Monitoring:** Laravel Pulse (`pulse:check` every minute), Debugbar locally. In production, app and Horizon write JSON logs to stderr (`LOG_CHANNEL=stderr`, `LOG_STDERR_FORMATTER=Monolog\Formatter\JsonFormatter`), which Docker's `awslogs` driver ships to the CloudWatch groups `/tmdb/app` and `/tmdb/horizon`. Each line carries `request_id`, and `job` metadata on queued work.
+- **Monitoring:** Laravel Pulse (`pulse:check` every minute), Debugbar locally. In production, app and Horizon write JSON logs to stderr (`LOG_CHANNEL=stderr`, `LOG_STDERR_FORMATTER=Monolog\Formatter\JsonFormatter`), which Docker's `awslogs` driver ships to the CloudWatch groups `/tmdb/app` and `/tmdb/horizon`. Each line carries `request_id`, and `job` metadata on queued work. Every search request logs one `Search latency` line with `total_ms`, `steps_ms` and `other_ms` (time no step covers); wrap a new slow step in `LatencyTrace::measure()`. A step that is missing was served from cache.
 
 ## Environment Setup
 
@@ -173,7 +178,8 @@ TMDB_API_KEY=
 MOVIE_DB_IMG_URL=            # TMDB image CDN base
 OPENAI_API_KEY=              # embeddings + default LLM; similarity is inert without it
 GROQ_API_KEY=                # LLM fallback; providers without a key are skipped
-LLM_PROVIDERS=openai,groq    # LLM failover order
+OPENROUTER_API_KEY=          # last LLM fallback, on a free model
+LLM_PROVIDERS=openai,groq,openrouter # LLM failover order
 LANGFUSE_PUBLIC_KEY=         # LLM tracing; nothing is sent without both keys
 LANGFUSE_SECRET_KEY=
 SEED_CSV_S3_KEY=             # bulk title seeding source

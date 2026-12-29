@@ -7,6 +7,7 @@ use App\Models\Language;
 use App\Models\Title;
 use App\Services\Ingestion\TitleService;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
@@ -152,6 +153,16 @@ class TitleServiceTest extends TestCase
         $this->assertCount(2, $existing->genres);
     }
 
+    public function test_the_database_refuses_a_second_title_with_the_same_tmdb_id_and_type(): void
+    {
+        Title::factory()->create(['tmdb_id' => 1, 'type' => 'movie']);
+        Title::factory()->create(['tmdb_id' => 1, 'type' => 'tv']);
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        Title::factory()->create(['tmdb_id' => 1, 'type' => 'movie']);
+    }
+
     public function test_insert_bulk_gives_same_named_titles_distinct_slugs(): void
     {
         $rows = [
@@ -225,7 +236,7 @@ class TitleServiceTest extends TestCase
 
         $count = TitleService::insertBulk($data, $this->headers);
 
-        //        $this->assertSame(1, $count);
+        $this->assertSame(1, $count);
         $this->assertDatabaseHas('titles', ['slug' => 'another-good-title']);
         $this->assertDatabaseMissing('titles', ['slug' => 'good-title']);
     }

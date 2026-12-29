@@ -14,4 +14,9 @@ enum StreamType: string
     case FREE = 'free';
     case ADS = 'ads';
     case ADDON = 'addon';
+
+    public function isIncluded(): bool
+    {
+        return in_array($this, [self::FLATRATE, self::FREE, self::ADS], true);
+    }
 }

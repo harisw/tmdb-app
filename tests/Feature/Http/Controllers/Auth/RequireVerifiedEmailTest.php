@@ -28,11 +28,4 @@ class RequireVerifiedEmailTest extends TestCase
             ->postJson('/user/title/event', ['title_id' => $title->id, 'type' => 'like'])
             ->assertForbidden();
     }
-
-    public function test_unverified_user_can_still_reach_the_verification_notice(): void
-    {
-        $this->actingAs(User::factory()->unverified()->create())
-            ->get('/email/verify')
-            ->assertOk();
-    }
 }

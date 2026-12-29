@@ -25,7 +25,7 @@ class TmdbProviderSeederTest extends TestCase
         return $provider->aliases()->where('source', ProviderSource::TMDB)->pluck('external_id')->map(fn ($id) => (int) $id)->all();
     }
 
-    public function test_seeds_one_provider_per_service_from_the_tmdb_snapshots(): void
+    public function test_seeds_one_provider_per_service_from_the_tmdb_snapshots_however_often_it_runs(): void
     {
         Country::factory()->create(['iso2' => 'US']);
         Cache::forever('top-providers', []);
@@ -50,15 +50,9 @@ class TmdbProviderSeederTest extends TestCase
 
         $this->assertGreaterThan(0, $prime->countryProviders()->count());
         $this->assertFalse(Cache::has('top-providers'));
-    }
 
-    public function test_seeding_again_changes_nothing(): void
-    {
-        $this->seed(TmdbProviderSeeder::class);
         $counts = [Provider::count(), ProviderAlias::count()];
-
         $this->seed(TmdbProviderSeeder::class);
-
         $this->assertSame($counts, [Provider::count(), ProviderAlias::count()]);
     }
 }

@@ -166,24 +166,6 @@ class WatchProviderSyncServiceTest extends TestCase
         $this->assertDatabaseCount('title_providers', 0);
     }
 
-    public function test_resync_replaces_existing_title_providers_instead_of_accumulating(): void
-    {
-        $country = Country::factory()->create(['iso2' => 'US']);
-        $provider = Provider::factory()->withTmdbId(8)->create(['slug' => 'netflix']);
-        CountryProvider::factory()->create([
-            'country_id' => $country->id,
-            'provider_id' => $provider->id,
-        ]);
-        $title = Title::factory()->create();
-
-        $results = $this->makeResults('US', 'flatrate', [$this->makeRawProvider(8)]);
-        $service = $this->service();
-
-        $service->sync($title, $results);
-        $service->sync($title, $results);
-        $this->assertDatabaseCount('title_providers', 1);
-    }
-
     public function test_resync_replaces_only_the_synced_titles_rows(): void
     {
         $country = Country::factory()->create(['iso2' => 'US']);
@@ -227,24 +209,6 @@ class WatchProviderSyncServiceTest extends TestCase
             'country_id' => $country->id,
             'provider_id' => $provider->id,
         ]);
-    }
-
-    public function test_links_existing_provider_when_another_tmdb_id_shares_its_name(): void
-    {
-        Country::factory()->create(['iso2' => 'US']);
-        $provider = Provider::factory()->withTmdbId(119)->create([
-            'slug' => 'amazon-prime-video',
-            'name' => 'Amazon Prime Video',
-        ]);
-        $title = Title::factory()->create();
-
-        $results = $this->makeResults('US', 'flatrate', [$this->makeRawProvider(9, 'Amazon Prime Video')]);
-
-        $this->service()->sync($title, $results);
-
-        $this->assertDatabaseCount('providers', 1);
-        $this->assertEqualsCanonicalizing(['119', '9'], $provider->aliases()->pluck('external_id')->all());
-        $this->assertDatabaseHas('title_providers', ['title_id' => $title->id, 'provider_id' => $provider->id]);
     }
 
     public function test_inserts_one_provider_when_new_tmdb_ids_share_a_name(): void

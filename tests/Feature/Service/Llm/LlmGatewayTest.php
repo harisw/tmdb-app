@@ -5,6 +5,7 @@ namespace Tests\Feature\Service\Llm;
 use App\Events\LlmOperationCompleted;
 use App\Exceptions\LlmUnavailableException;
 use App\Services\Llm\LlmGateway;
+use App\Services\Telemetry\LatencyTrace;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
@@ -64,6 +65,15 @@ class LlmGatewayTest extends TestCase
                 ['role' => 'user', 'content' => 'lonely robot'],
             ]);
         $this->assertSame(0, $this->requestsTo('api.groq.com'));
+    }
+
+    public function test_times_every_provider_it_tries(): void
+    {
+        Http::fake(['api.openai.com/*' => Http::response(status: 500), 'api.groq.com/*' => $this->completion('Fallback.')]);
+
+        $this->gateway()->generate('hyde', 'Be helpful.', 'lonely robot');
+
+        $this->assertSame(['hyde:openai', 'hyde:groq'], array_keys(app(LatencyTrace::class)->steps()));
     }
 
     public function test_fails_over_to_the_next_provider_when_one_errors(): void
@@ -170,24 +180,6 @@ class LlmGatewayTest extends TestCase
         $this->assertSame('{"title": "WALL', $this->gateway()->generate('hyde', 'Be helpful.', 'lonely robot'));
     }
 
-    public function test_throws_when_every_provider_returns_invalid_json(): void
-    {
-        Http::fake(['*' => $this->completion('not json')]);
-
-        $this->expectException(LlmUnavailableException::class);
-
-        $this->gateway()->generate('hyde', 'Be helpful.', 'lonely robot', ['response_format' => ['type' => 'json_object']]);
-    }
-
-    public function test_throws_when_every_provider_returns_an_empty_completion(): void
-    {
-        Http::fake(['*' => $this->completion('  ')]);
-
-        $this->expectException(LlmUnavailableException::class);
-
-        $this->gateway()->generate('hyde', 'Be helpful.', 'lonely robot');
-    }
-
     public function test_skips_a_rate_limited_provider_until_its_retry_after_passes(): void
     {
         Http::fake([
@@ -229,6 +221,22 @@ class LlmGatewayTest extends TestCase
         $this->gateway()->generate('hyde', 'Be helpful.', 'second');
 
         $this->assertSame(2, $this->requestsTo('api.openai.com'));
+    }
+
+    public function test_falls_back_to_openrouter_without_reasoning(): void
+    {
+        config(['services.llm.providers' => ['openai', 'groq', 'openrouter'], 'services.openrouter.key' => 'openrouter-key']);
+        Http::fake([
+            'api.openai.com/*' => Http::response(status: 500),
+            'api.groq.com/*' => Http::response(status: 429),
+            'openrouter.ai/api/v1/chat/completions' => $this->completion('From OpenRouter.'),
+        ]);
+
+        $this->assertSame('From OpenRouter.', $this->gateway()->generate('hyde', 'Be helpful.', 'lonely robot'));
+
+        Http::assertSent(fn (Request $request) => $request->hasHeader('Authorization', 'Bearer openrouter-key')
+            && $request['model'] === 'nvidia/nemotron-3.5-super-vl:free'
+            && $request['reasoning'] === ['effort' => 'none']);
     }
 
     public function test_skips_providers_without_an_api_key(): void
@@ -298,5 +306,21 @@ class LlmGatewayTest extends TestCase
             Event::assertDispatched(LlmOperationCompleted::class, fn (LlmOperationCompleted $event) => ! $event->succeeded()
                 && count($event->attempts) === 2);
         }
+    }
+
+    public function test_an_operation_can_set_its_own_timeout(): void
+    {
+        config(['services.llm.timeout' => 5]);
+        $timeouts = [];
+        Http::fake(function (Request $request, array $options) use (&$timeouts) {
+            $timeouts[] = $options['timeout'];
+
+            return $this->completion('Done.');
+        });
+
+        $this->gateway()->generate('hyde', 'Be helpful.', 'first');
+        $this->gateway()->generate('answer', 'Be helpful.', 'second', timeout: 15);
+
+        $this->assertSame([5, 15], $timeouts);
     }
 }

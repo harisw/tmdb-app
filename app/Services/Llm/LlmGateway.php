@@ -5,6 +5,7 @@ namespace App\Services\Llm;
 use App\Data\DTOs\Llm\LlmAttempt;
 use App\Events\LlmOperationCompleted;
 use App\Exceptions\LlmUnavailableException;
+use App\Services\Telemetry\LatencyTrace;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
@@ -19,10 +20,12 @@ class LlmGateway
 {
     private const MAX_COMPLETION_TOKENS = 400;
 
+    public function __construct(private readonly LatencyTrace $trace) {}
+
     /**
      * @param  array<string, mixed>  $parameters
      */
-    public function generate(string $operation, string $instructions, string $input, array $parameters = []): string
+    public function generate(string $operation, string $instructions, string $input, array $parameters = [], ?int $timeout = null): string
     {
         $startedAt = CarbonImmutable::now();
         $messages = [
@@ -32,7 +35,10 @@ class LlmGateway
         $attempts = [];
 
         foreach ($this->availableProviders() as $provider) {
-            $attempts[] = $attempt = $this->attempt($provider, $messages, $parameters);
+            $attempts[] = $attempt = $this->trace->measure(
+                "{$operation}:{$provider}",
+                fn () => $this->attempt($provider, $messages, $parameters, $timeout ?? config('services.llm.timeout')),
+            );
 
             if ($attempt->succeeded()) {
                 break;
@@ -68,7 +74,7 @@ class LlmGateway
      * @param  array<int, array{role: string, content: string}>  $messages
      * @param  array<string, mixed>  $operationParameters
      */
-    private function attempt(string $provider, array $messages, array $operationParameters): LlmAttempt
+    private function attempt(string $provider, array $messages, array $operationParameters, int $timeout): LlmAttempt
     {
         $config = config("services.{$provider}");
         $parameters = [
@@ -81,7 +87,7 @@ class LlmGateway
         try {
             $response = Http::keepAlive()
                 ->withToken($config['key'])
-                ->timeout(config('services.llm.timeout'))
+                ->timeout($timeout)
                 ->post("{$config['base_url']}/chat/completions", [
                     'model' => $config['llm_model'],
                     'messages' => $messages,

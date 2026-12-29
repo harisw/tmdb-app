@@ -13,6 +13,7 @@ use App\Services\Ingestion\Providers\StreamingAvailabilityService;
 use App\Services\Ingestion\Providers\WatchmodeService;
 use App\Services\Ingestion\TitleService;
 use App\Services\Ingestion\TmdbApiService;
+use App\Services\Telemetry\LatencyTrace;
 use Gate;
 use GuzzleHttp\Utils;
 use Http;
@@ -20,6 +21,7 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Http\Request;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Context;
@@ -52,6 +54,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton(QueryCounter::class);
+        $this->app->scoped(LatencyTrace::class);
 
         $this->app->scoped(ProviderCatalog::class, fn () => new ProviderCatalog);
 
@@ -114,6 +117,10 @@ class AppServiceProvider extends ServiceProvider
         }
 
         RateLimiter::for('tmdb', fn () => Limit::perSecond(10));
+        RateLimiter::for('search-answer', fn (Request $request) => [
+            Limit::perMinutes(5, config('search.question_limits.per_ip_in_five_minutes'))->by($request->ip()),
+            Limit::perDay(config('search.question_limits.per_day'))->by('everyone'),
+        ]);
 
         Queue::before(fn (JobProcessing $event) => Context::add('job', [
             'id' => $event->job->uuid(),

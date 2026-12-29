@@ -24,9 +24,9 @@ class SearchDocumentBuilder
     public static function relations(): array
     {
         return [
-            'genres',
-            'keywords',
-            'people' => fn ($query) => $query->wherePivotIn('job', self::CREDIT_JOBS),
+            'genres' => fn ($query) => $query->orderBy('genres.id'),
+            'keywords' => fn ($query) => $query->orderBy('keywords.id'),
+            'people' => fn ($query) => $query->wherePivotIn('job', self::CREDIT_JOBS)->orderBy('people.id'),
         ];
     }
 

@@ -12,7 +12,7 @@
             @input="onInput"
             @focus="onFocus"
             @keydown.escape="onEscape"
-            @keydown.enter="searchNow"
+            @keydown.enter="searchOnEnter && searchNow()"
         />
 
         <SearchIcon class="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-white/40" />
@@ -88,6 +88,7 @@ const props = defineProps({
     minLength: { type: Number, default: 0 },
     replace: { type: Boolean, default: true },
     preserveState: { type: Boolean, default: false },
+    searchOnEnter: { type: Boolean, default: true },
 })
 
 const emit = defineEmits(['update:modelValue', 'search', 'resultOnClick'])
@@ -210,7 +211,13 @@ function searchFor(text) {
     searchNow()
 }
 
-defineExpose({ focus, searchFor })
+function dismiss() {
+    clearTimeout(timer)
+    showResults.value = false
+    inputEl.value?.blur()
+}
+
+defineExpose({ focus, searchFor, dismiss })
 
 watch(
     () => props.modelValue,

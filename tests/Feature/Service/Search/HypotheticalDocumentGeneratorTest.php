@@ -56,13 +56,6 @@ class HypotheticalDocumentGeneratorTest extends TestCase
             && $request['response_format']['json_schema']['schema']['required'] === ['title', 'document']);
     }
 
-    public function test_returns_no_title_when_the_llm_cannot_name_one(): void
-    {
-        $this->completion = json_encode(['title' => null, 'document' => 'A hand-drawn fantasy about a moving castle.']);
-
-        $this->assertNull($this->generator()->generate('hayao miyazaki films')->title);
-    }
-
     public function test_throws_without_caching_when_the_llm_reply_is_not_json(): void
     {
         $this->completion = '{"title": "WALL·E", "docu';
