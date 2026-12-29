@@ -98,5 +98,8 @@
     { "query": "ネットフリックスで見られる、命がけのゲームに参加させられるドラマ",                                                              "relevant": ["alice-in-borderland", "squid-game"] },
     { "query": "una serie de Netflix sobre una familia de gánsteres en Birmingham",                             "relevant": ["peaky-blinders"] },
     { "query": "une série sur une Américaine qui travaille dans le marketing à Paris",                          "relevant": ["emily-in-paris-2020"] },
-    { "query": "ein Film über die Überwachung durch die Stasi in der DDR",                                      "relevant": ["the-lives-of-others"] }
+    { "query": "ein Film über die Überwachung durch die Stasi in der DDR",                                      "relevant": ["the-lives-of-others"] },
+    { "query": "a Korean revenge thriller",                                                                     "relevant": ["oldboy", "lady-vengeance", "sympathy-for-mr-vengeance", "i-saw-the-devil", "the-villainess"] },
+    { "query": "a time loop story that is funny",                                                               "relevant": ["groundhog-day", "palm-springs", "happy-death-day", "the-nights-before-christmas"] },
+    { "query": "a courtroom drama based on a true story",                                                       "relevant": ["the-trial-of-the-chicago-7", "denial", "just-mercy", "murder-in-the-first", "a-civil-action", "the-court-martial-of-billy-mitchell", "american-traitor-the-trial-of-axis-sally"] }
 ]
