@@ -33,7 +33,7 @@ Chill is a full-stack app built and run by one developer. It pulls the movie/TV 
 |                                    |                                                                                                                                                                  |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Explainable recommendations**    | Every "similar title" carries ranked, readable reasons (shared cast, crew, genres, keywords, themes). You can browse them as a force-directed graph.             |
-| **Search that understands intent** | Full-text, fuzzy and vector search fused into one ranking, with LLM-assisted query expansion (HyDE) behind a feature flag. Scored on 86 searches, 103 questions. |
+| **Search that understands intent** | Full-text, fuzzy and vector search fused into one ranking, with LLM-assisted query expansion (HyDE) behind a feature flag. Scored on 86 searches, 100 questions. |
 | **A personal taste layer**         | Likes, watchlist, watched, ratings and "My List", plus streaming availability for the user's country.                                                            |
 
 **What it shows about the engineering:**
@@ -82,8 +82,8 @@ Latest benchmark, on a fixed catalogue of 1,478 titles:
 | ---------------------------------- | --------: | ----: | -----------: | ----------: |
 | Search, 86 queries                 |     0.925 | 0.845 |            – |       0.4 s |
 | Search with HyDE, 86 queries       |     0.955 | 0.971 |            – |       2.8 s |
-| Answers, 103 questions, OpenAI     |     0.848 | 0.981 |        0.966 |       6.0 s |
-| Answers, 103 questions, OpenRouter |     0.824 | 0.942 |        0.906 |       7.5 s |
+| Answers, 100 questions, OpenAI     |     0.850 | 0.980 |        0.965 |       5.5 s |
+| Answers, 100 questions, OpenRouter |     0.827 | 0.945 |        0.906 |       7.6 s |
 
 For answers, Recall@10 scores the ten titles the LLM chooses from, MRR scores its picks, and faithfulness is the share of claims in its reasons that the catalogue entry supports. The questions include the three examples on the home page.
 
