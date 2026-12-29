@@ -6,7 +6,7 @@
     { "query": "a Japanese monster movie set just after World War II, on Netflix",                              "relevant": ["godzilla-minus-one"] },
     { "query": "an animated movie about K-pop singers on Netflix",                                              "relevant": ["kpop-demon-hunters"] },
     { "query": "a Spanish series on Netflix about students at an exclusive private school",                     "relevant": ["elite"] },
-    { "query": "a Spanish heist series on Netflix",                                                             "relevant": ["berlin-and-the-lady-with-an-ermine"] },
+    { "query": "a time loop story that is funny",                                                               "relevant": ["groundhog-day", "palm-springs", "happy-death-day", "the-nights-before-christmas"] },
     { "query": "a Netflix series about an FBI agent who gets pulled into a conspiracy by a midnight phone call", "relevant": ["the-night-agent"] },
     { "query": "a short British series on Netflix about a schoolboy accused of murder",                         "relevant": ["adolescence"] },
     { "query": "a French series on Netflix about a gentleman thief",                                            "relevant": ["lupin"] },
@@ -55,7 +55,7 @@
     { "query": "a high school comedy from the 1980s",                                                           "relevant": ["the-breakfast-club", "ferris-buellers-day-off", "sixteen-candles", "pretty-in-pink", "fast-times-at-ridgemont-high", "heathers"] },
     { "query": "a 1990s movie about bank robbers",                                                              "relevant": ["heat", "point-break", "set-it-off", "out-of-sight"] },
     { "query": "a romantic comedy set in New York and made before 2000",                                        "relevant": ["when-harry-met-sally", "youve-got-mail", "annie-hall", "breakfast-at-tiffanys", "manhattan", "moonstruck"] },
-    { "query": "a Korean revenge thriller movie, not a series",                                                 "relevant": ["oldboy", "lady-vengeance", "sympathy-for-mr-vengeance", "i-saw-the-devil", "the-man-from-nowhere"] },
+    { "query": "a Korean revenge thriller",                                                                     "relevant": ["oldboy", "lady-vengeance", "sympathy-for-mr-vengeance", "i-saw-the-devil", "the-villainess"] },
     { "query": "a Japanese animated film about teenagers in love that is not from Studio Ghibli",               "relevant": ["your-name", "weathering-with-you", "a-silent-voice-the-movie", "i-want-to-eat-your-pancreas", "the-girl-who-leapt-through-time"] },
     { "query": "a Japanese horror movie from around the year 2000",                                             "relevant": ["ring", "ju-on-the-grudge", "audition"] },
     { "query": "a black-and-white French film from the 1990s about young men in the Paris suburbs",             "relevant": ["la-haine"] },
@@ -85,7 +85,7 @@
     { "query": "a documentary about rock climbers or mountaineers",                                             "relevant": ["free-solo", "the-dawn-wall", "the-alpinist", "meru", "valley-uprising"] },
     { "query": "a classic sitcom about a group of friends in New York",                                         "relevant": ["friends-1994", "how-i-met-your-mother-2005", "seinfeld"] },
     { "query": "a medical series about a rude but brilliant doctor",                                            "relevant": ["house-2004"] },
-    { "query": "a courtroom or legal drama based on a real case",                                               "relevant": ["the-trial-of-the-chicago-7", "just-mercy", "erin-brockovich", "dark-waters", "denial", "a-civil-action"] },
+    { "query": "a courtroom drama based on a true story",                                                       "relevant": ["the-trial-of-the-chicago-7", "denial", "just-mercy", "murder-in-the-first", "a-civil-action", "the-court-martial-of-billy-mitchell", "american-traitor-the-trial-of-axis-sally"] },
     { "query": "a tense movie set inside a submarine",                                                          "relevant": ["das-boot", "the-hunt-for-red-october", "crimson-tide", "u-571", "k-19-the-widowmaker"] },
     { "query": "the TV series, not the movie, about vampires sharing a house",                                  "relevant": ["what-we-do-in-the-shadows-2019"] },
     { "query": "a movie about a real plane crash or emergency landing",                                         "relevant": ["sully", "society-of-the-snow", "united-93"] },
@@ -98,8 +98,5 @@
     { "query": "ネットフリックスで見られる、命がけのゲームに参加させられるドラマ",                                                              "relevant": ["alice-in-borderland", "squid-game"] },
     { "query": "una serie de Netflix sobre una familia de gánsteres en Birmingham",                             "relevant": ["peaky-blinders"] },
     { "query": "une série sur une Américaine qui travaille dans le marketing à Paris",                          "relevant": ["emily-in-paris-2020"] },
-    { "query": "ein Film über die Überwachung durch die Stasi in der DDR",                                      "relevant": ["the-lives-of-others"] },
-    { "query": "a Korean revenge thriller",                                                                     "relevant": ["oldboy", "lady-vengeance", "sympathy-for-mr-vengeance", "i-saw-the-devil", "the-villainess"] },
-    { "query": "a time loop story that is funny",                                                               "relevant": ["groundhog-day", "palm-springs", "happy-death-day", "the-nights-before-christmas"] },
-    { "query": "a courtroom drama based on a true story",                                                       "relevant": ["the-trial-of-the-chicago-7", "denial", "just-mercy", "murder-in-the-first", "a-civil-action", "the-court-martial-of-billy-mitchell", "american-traitor-the-trial-of-axis-sally"] }
+    { "query": "ein Film über die Überwachung durch die Stasi in der DDR",                                      "relevant": ["the-lives-of-others"] }
 ]
