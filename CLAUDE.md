@@ -94,6 +94,7 @@ Each module exposes a few entry services; the rest of its classes are internal, 
 | `Personalisation` | `TitleInteractionService`, `TasteService`, `RecommendationService`, `OnboardingService`, `UserTitleListService` | | `TitleEventController`, `UserTitleListController`, `OnboardingController`, `HomeController`, `RefreshStaleTastesJob` |
 | `Accounts` | `UserService` (registration, Google sign-in, password reset, profile), `AvatarService` | | Auth controllers, `ProfileController`, `ViewerPreferenceController`, `admin:*` commands |
 | `Llm` (platform) | `LlmGateway`, `OpenAIEmbeddingService` | | Search, Personalisation, the title and search embedding jobs |
+| `Telemetry` (platform) | `LatencyTrace` | | Search, Llm, `LogSearchLatency` middleware |
 | `Database` (ops) | `QueryCounter` | | `MeasureDatabaseCost` job middleware, `db:*` commands |
 
 Each folder holds one kind of class:
@@ -164,7 +165,7 @@ Full-text search reads the `searchable_titles` materialized view (`SearchableTit
 - **Feature flags** use Laravel Pennant keyed by `App\Domain\Enums\FeatureFlag`, toggled at `/admin/feature-flags` behind `can:admin`. Read and set them with `FeatureFlag::isActive()` and `setActive()`, which keep Pennant's `global` scope in one place. Without it, a web request would store the flag against the signed-in user, and the scheduler would never read it.
 - **Title listings rank ids, then load rows.** `TitleBrowseService` sorts and filters on `titles.id` plus the sort column, which the `(type, <sort> DESC, id)` indexes answer without touching the heap, and only then loads the page's rows with their relations. Selecting `titles.*` while walking a sort order reads every skipped row in full.
 - **Repositories** exist only for `Person` and `TitlePerson` (`app/Repositories/Contracts/`). Everything else goes through services or Eloquent directly — don't add repositories elsewhere for symmetry.
-- **Monitoring:** Laravel Pulse (`pulse:check` every minute), Debugbar locally. In production, app and Horizon write JSON logs to stderr (`LOG_CHANNEL=stderr`, `LOG_STDERR_FORMATTER=Monolog\Formatter\JsonFormatter`), which Docker's `awslogs` driver ships to the CloudWatch groups `/tmdb/app` and `/tmdb/horizon`. Each line carries `request_id`, and `job` metadata on queued work.
+- **Monitoring:** Laravel Pulse (`pulse:check` every minute), Debugbar locally. In production, app and Horizon write JSON logs to stderr (`LOG_CHANNEL=stderr`, `LOG_STDERR_FORMATTER=Monolog\Formatter\JsonFormatter`), which Docker's `awslogs` driver ships to the CloudWatch groups `/tmdb/app` and `/tmdb/horizon`. Each line carries `request_id`, and `job` metadata on queued work. Every search request logs one `Search latency` line with `total_ms`, `steps_ms` and `other_ms` (time no step covers); wrap a new slow step in `LatencyTrace::measure()`. A step that is missing was served from cache.
 
 ## Environment Setup
 

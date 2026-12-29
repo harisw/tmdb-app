@@ -17,6 +17,7 @@ use Database\Factories\TitleSearchEmbeddingFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 class SearchAnswerTest extends TestCase
@@ -221,6 +222,22 @@ class SearchAnswerTest extends TestCase
 
         $this->getJson('/search/answer?q=anything')->assertOk();
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->getJson('/search/answer?q=anything')->assertTooManyRequests();
+    }
+
+    public function test_logs_how_long_each_step_took_without_the_question(): void
+    {
+        $this->searchableTitle();
+        $this->llmPicks([['candidate' => 1, 'reason' => 'Fits.']]);
+        Log::spy();
+
+        $this->getJson('/search/answer?q=space film')->assertOk();
+
+        Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context) => $message === 'Search latency'
+            && $context['route'] === 'search-answer'
+            && $context['status'] === 200
+            && array_keys($context['steps_ms']) === ['boot', 'full_text', 'trigram', 'embedding', 'vector_search', 'load_titles', 'answer-search:openai']
+            && abs($context['total_ms'] - array_sum($context['steps_ms']) - $context['other_ms']) < 0.2
+            && ! str_contains(json_encode($context), 'space film'))->once();
     }
 
     public function test_the_home_page_offers_answers_while_the_flag_is_on(): void

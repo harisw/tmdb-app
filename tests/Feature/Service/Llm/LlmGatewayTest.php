@@ -5,6 +5,7 @@ namespace Tests\Feature\Service\Llm;
 use App\Events\LlmOperationCompleted;
 use App\Exceptions\LlmUnavailableException;
 use App\Services\Llm\LlmGateway;
+use App\Services\Telemetry\LatencyTrace;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
@@ -64,6 +65,15 @@ class LlmGatewayTest extends TestCase
                 ['role' => 'user', 'content' => 'lonely robot'],
             ]);
         $this->assertSame(0, $this->requestsTo('api.groq.com'));
+    }
+
+    public function test_times_every_provider_it_tries(): void
+    {
+        Http::fake(['api.openai.com/*' => Http::response(status: 500), 'api.groq.com/*' => $this->completion('Fallback.')]);
+
+        $this->gateway()->generate('hyde', 'Be helpful.', 'lonely robot');
+
+        $this->assertSame(['hyde:openai', 'hyde:groq'], array_keys(app(LatencyTrace::class)->steps()));
     }
 
     public function test_fails_over_to_the_next_provider_when_one_errors(): void

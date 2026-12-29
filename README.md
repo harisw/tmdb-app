@@ -181,6 +181,7 @@ flowchart TB
 | **Accounts**        | Registration, Google sign-in, password reset, profile, avatars                                                                 |
 | **Ingestion**       | The TMDB client, title writes, credits, and provider catalogues from three sources. Runs only from jobs, commands and seeders. |
 | **Llm**             | A failover gateway across LLM providers, plus embeddings                                                                       |
+| **Telemetry**       | Times each step of a search request for the latency log                                                                        |
 
 ### A request, end to end
 

@@ -7,6 +7,7 @@ use App\Data\DTOs\SearchFiltersData;
 use App\Domain\Enums\FeatureFlag;
 use App\Models\Title;
 use App\Services\Catalog\TitleRelations;
+use App\Services\Telemetry\LatencyTrace;
 use Closure;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,16 +23,20 @@ class TitleSearchService
 
     private const BROWSE_RANK_LIMIT = 100;
 
-    public function __construct(private readonly HybridSearchService $ranker) {}
+    public function __construct(
+        private readonly HybridSearchService $ranker,
+        private readonly LatencyTrace $trace,
+    ) {}
 
     /**
      * @return Paginator<int, Title>
      */
     public function quick(string $query, ViewerContext $viewer): Paginator
     {
-        return $this->onlyRanked(Title::query(), $this->ranker->hybridIds($query, self::QUICK_LIMIT + 1))
-            ->with(TitleRelations::detail($viewer))
-            ->simplePaginate(self::QUICK_LIMIT);
+        $titles = $this->onlyRanked(Title::query(), $this->ranker->hybridIds($query, self::QUICK_LIMIT + 1))
+            ->with(TitleRelations::detail($viewer));
+
+        return $this->trace->measure('load_titles', fn () => $titles->simplePaginate(self::QUICK_LIMIT));
     }
 
     /**
@@ -43,9 +48,9 @@ class TitleSearchService
             ? $this->onlyRanked(Title::query(), $this->rankedIds($filters->q, $filters))
             : Title::matching($filters)->newestFirst();
 
-        return $titles
-            ->with(TitleRelations::detail($viewer))
-            ->simplePaginate(self::PAGE_SIZE);
+        $titles->with(TitleRelations::detail($viewer));
+
+        return $this->trace->measure('load_titles', fn () => $titles->simplePaginate(self::PAGE_SIZE));
     }
 
     /**
@@ -54,10 +59,11 @@ class TitleSearchService
      */
     public function top(SearchFiltersData $filters, int $limit, array $relations): Collection
     {
-        return $this->onlyRanked(Title::query(), $this->rankedIds((string) $filters->q, $filters))
+        $titles = $this->onlyRanked(Title::query(), $this->rankedIds((string) $filters->q, $filters))
             ->with($relations)
-            ->limit($limit)
-            ->get();
+            ->limit($limit);
+
+        return $this->trace->measure('load_titles', fn () => $titles->get());
     }
 
     /**

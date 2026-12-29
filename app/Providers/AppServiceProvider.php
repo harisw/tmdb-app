@@ -13,6 +13,7 @@ use App\Services\Ingestion\Providers\StreamingAvailabilityService;
 use App\Services\Ingestion\Providers\WatchmodeService;
 use App\Services\Ingestion\TitleService;
 use App\Services\Ingestion\TmdbApiService;
+use App\Services\Telemetry\LatencyTrace;
 use Gate;
 use GuzzleHttp\Utils;
 use Http;
@@ -53,6 +54,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton(QueryCounter::class);
+        $this->app->scoped(LatencyTrace::class);
 
         $this->app->scoped(ProviderCatalog::class, fn () => new ProviderCatalog);
 

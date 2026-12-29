@@ -5,6 +5,7 @@ namespace App\Services\Llm;
 use App\Data\DTOs\Llm\LlmAttempt;
 use App\Events\LlmOperationCompleted;
 use App\Exceptions\LlmUnavailableException;
+use App\Services\Telemetry\LatencyTrace;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
@@ -19,6 +20,8 @@ class LlmGateway
 {
     private const MAX_COMPLETION_TOKENS = 400;
 
+    public function __construct(private readonly LatencyTrace $trace) {}
+
     /**
      * @param  array<string, mixed>  $parameters
      */
@@ -32,7 +35,10 @@ class LlmGateway
         $attempts = [];
 
         foreach ($this->availableProviders() as $provider) {
-            $attempts[] = $attempt = $this->attempt($provider, $messages, $parameters, $timeout ?? config('services.llm.timeout'));
+            $attempts[] = $attempt = $this->trace->measure(
+                "{$operation}:{$provider}",
+                fn () => $this->attempt($provider, $messages, $parameters, $timeout ?? config('services.llm.timeout')),
+            );
 
             if ($attempt->succeeded()) {
                 break;
