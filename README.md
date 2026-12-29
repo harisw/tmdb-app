@@ -30,15 +30,15 @@
 </p>
 Chill is a full-stack app built and run by one developer. It pulls the movie/TV catalogue from TMDB on a schedule and adds three things TMDB, Letterboxd and JustWatch don't offer together:
 
-|                                    |                                                                                                                                                                   |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Explainable recommendations**    | Every "similar title" carries ranked, readable reasons (shared cast, crew, genres, keywords, themes). You can browse them as a force-directed graph.              |
-| **Search that understands intent** | Full-text, fuzzy and vector search fused into one ranking, with LLM-assisted query expansion (HyDE) behind a feature flag. Scored against an 86-query golden set. |
-| **A personal taste layer**         | Likes, watchlist, watched, ratings and "My List", plus streaming availability for the user's country.                                                             |
+|                                    |                                                                                                                                                                  |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Explainable recommendations**    | Every "similar title" carries ranked, readable reasons (shared cast, crew, genres, keywords, themes). You can browse them as a force-directed graph.             |
+| **Search that understands intent** | Full-text, fuzzy and vector search fused into one ranking, with LLM-assisted query expansion (HyDE) behind a feature flag. Scored on 86 searches, 103 questions. |
+| **A personal taste layer**         | Likes, watchlist, watched, ratings and "My List", plus streaming availability for the user's country.                                                            |
 
 **What it shows about the engineering:**
 
-- **AI/LLM engineering in production:** embeddings, pgvector KNN, rank fusion, HyDE, a multi-provider LLM gateway with failover, and Langfuse tracing. Search changes are judged by an offline evaluation (Recall@10, MRR), not by eye.
+- **AI/LLM engineering in production:** embeddings, pgvector KNN, rank fusion, HyDE, a multi-provider LLM gateway with failover, and Langfuse tracing. Search changes are judged by an offline evaluation (Recall@10, MRR, faithfulness), not by eye.
 - **Backend architecture:** a light modular monolith whose boundaries are enforced by tests, thin controllers over module services, queue-driven ingestion and enrichment pipelines, typed DTOs at the API boundary, an `Illuminate\Pipeline` reason engine, and server-owned viewer context applied through global query scopes.
 - **Testing:** over 600 PHPUnit tests run in CI against real PostgreSQL + pgvector (no SQLite stand-in), including architecture tests that fail the build when a module boundary is crossed. A Playwright suite drives the built app in Chromium through the journeys only a browser can break, and gates every deploy.
 - **Cloud & DevOps:** Docker multi-stage builds, GitHub Actions → ECR → EC2 via SSM (no SSH), Terraform-managed AWS + Cloudflare, structured JSON logs in CloudWatch, and cost controls like scheduled start/stop of AWS resources.
@@ -75,6 +75,17 @@ flowchart LR
 - `php artisan search:evaluate {fts|semantic|hybrid|hyde}` scores each mode against a **golden set of 86 queries** in six categories (exact, typo, descriptive, people, multilingual, Indonesian), reporting **Recall@10 and MRR** per category.
 - **Answers** sit behind a feature flag. On the home and search pages, anyone can describe what they want and have an LLM pick the best matches from the retrieved titles and explain each one using only the catalogue entry. Questions are limited per IP address and per day.
 - **Quality gate:** every pull request runs `php artisan search:benchmark`, which fails when **Recall@10, MRR, faithfulness or p95 latency** misses its limit. It replays recorded API responses, so it is repeatable and free.
+
+Latest benchmark, on a fixed catalogue of 1,478 titles:
+
+| Suite                              | Recall@10 |   MRR | Faithfulness | p95 latency |
+| ---------------------------------- | --------: | ----: | -----------: | ----------: |
+| Search, 86 queries                 |     0.925 | 0.845 |            – |       0.4 s |
+| Search with HyDE, 86 queries       |     0.955 | 0.971 |            – |       2.8 s |
+| Answers, 103 questions, OpenAI     |     0.848 | 0.981 |        0.966 |       6.0 s |
+| Answers, 103 questions, OpenRouter |     0.824 | 0.942 |        0.906 |       7.5 s |
+
+For answers, Recall@10 scores the ten titles the LLM chooses from, MRR scores its picks, and faithfulness is the share of claims in its reasons that the catalogue entry supports. The questions include the three examples on the home page.
 
 ### 3. Resilient LLM gateway with observability
 
