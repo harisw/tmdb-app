@@ -25,6 +25,8 @@ class HybridSearchService
 
     private const CONFIDENT_WORD_SIMILARITY = 0.65;
 
+    private const GUESSED_NAME_SIMILARITY = 0.5;
+
     public function __construct(
         private readonly OpenAIEmbeddingService $embeddingService,
         private readonly HypotheticalDocumentGenerator $documentGenerator,
@@ -107,6 +109,25 @@ class HybridSearchService
     }
 
     /**
+     * @return Collection<int, float>
+     */
+    public function guessedTitleScores(string $name, SearchFiltersData $filters = new SearchFiltersData): Collection
+    {
+        return $this->trace->measure('guessed_title', fn () => DB::transaction(function () use ($name, $filters) {
+            DB::statement('SET LOCAL pg_trgm.similarity_threshold = '.self::GUESSED_NAME_SIMILARITY);
+
+            return Title::matching($filters)
+                ->selectRaw('titles.id, similarity(titles.name, ?) AS score', [$name])
+                ->whereRaw('titles.name % ?', [$name])
+                ->orderByDesc('score')
+                ->orderByDesc('titles.popularity')
+                ->limit(1)
+                ->pluck('score', 'id')
+                ->map(fn (mixed $score) => (float) $score);
+        }));
+    }
+
+    /**
      * @param  array<int, Collection<int, float>>  $scoredLists
      * @return Collection<int, float>
      */
@@ -165,7 +186,7 @@ class HybridSearchService
 
         return [
             $this->hypothesisScores($hypothesis->document, $limit, $filters),
-            ...($hypothesis->title === null ? [] : $this->lexicalMatches($hypothesis->title, $limit, $filters)->lists()),
+            ...($hypothesis->title === null ? [] : [$this->guessedTitleScores($hypothesis->title, $filters)]),
         ];
     }
 

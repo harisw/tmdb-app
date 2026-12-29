@@ -199,6 +199,28 @@ class HybridSearchServiceTest extends TestCase
         $this->assertNotContains($oldboy->id, $this->service()->hybridIds('man imprisoned fifteen years seeks revenge'));
     }
 
+    public function test_hyde_ids_add_only_the_closest_name_to_the_title_guess(): void
+    {
+        $this->fakeHyde('Unbreakable', queryVector: $this->vector([3 => 1.0]), documentVector: $this->vector([5 => 1.0]), title: 'Unbreakable');
+        $documentMatch = TitleSearchEmbedding::factory()->pointingAt(5)->create();
+        $guessed = $this->createSearchableTitle(['name' => 'Unbreakable', 'popularity' => 10]);
+        $this->createSearchableTitle(['name' => 'Unbreakable', 'popularity' => 1]);
+        $this->createSearchableTitle(['name' => 'Unbreakable Kimmy Schmidt', 'popularity' => 500]);
+        Artisan::call('titles:refresh-searchable');
+
+        $this->assertEqualsCanonicalizing([$documentMatch->title_id, $guessed->id], $this->service()->hydeIds('a man who survives every accident')->all());
+    }
+
+    public function test_hyde_ids_add_no_name_when_the_guessed_title_is_missing(): void
+    {
+        $this->fakeHyde('Unbreakable', queryVector: $this->vector([3 => 1.0]), documentVector: $this->vector([5 => 1.0]), title: 'Unbreakable');
+        $documentMatch = TitleSearchEmbedding::factory()->pointingAt(5)->create();
+        $this->createSearchableTitle(['name' => 'Unbreakable Kimmy Schmidt']);
+        Artisan::call('titles:refresh-searchable');
+
+        $this->assertSame([$documentMatch->title_id], $this->service()->hydeIds('a man who survives every accident')->all());
+    }
+
     /**
      * @return array<string, array{string, bool}>
      */

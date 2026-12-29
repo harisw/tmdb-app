@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Data\DTOs\Search\HypotheticalDocument;
-use App\Data\DTOs\Search\LexicalMatches;
 use App\Models\Title;
 use App\Models\TitleSearchEmbedding;
 use App\Services\Llm\OpenAIEmbeddingService;
@@ -46,14 +45,12 @@ class SearchExplain extends Command
         };
         $hypothesis = $hydeSkipReason === null ? $this->documentGenerator->generate($query) : null;
         $hyde = $hypothesis === null ? collect() : $this->searchService->hypothesisScores($hypothesis->document, self::WINDOW);
-        $titleGuess = $hypothesis?->title === null ? null : $this->searchService->lexicalMatches($hypothesis->title, self::WINDOW);
-        $titleFullText = $titleGuess->fullText ?? collect();
-        $titleTrigram = $titleGuess->trigram ?? collect();
-        $hybridWithHyde = $this->searchService->fusedScores([...$lexical->lists(), $hyde, $titleFullText, $titleTrigram]);
+        $guessedTitle = $hypothesis?->title === null ? collect() : $this->searchService->guessedTitleScores($hypothesis->title);
+        $hybridWithHyde = $this->searchService->fusedScores([...$lexical->lists(), $hyde, $guessedTitle]);
         $fusion = $this->searchService->fusionMethod()->value;
 
         $titles = Title::withoutGlobalScopes()
-            ->whereIn('id', collect([...$lexical->lists(), $semantic, $hyde, $titleFullText, $titleTrigram])->flatMap->keys()->merge($expectedIds)->unique())
+            ->whereIn('id', collect([...$lexical->lists(), $semantic, $hyde, $guessedTitle])->flatMap->keys()->merge($expectedIds)->unique())
             ->get(['id', 'name', 'release_date'])
             ->keyBy('id');
 
@@ -61,7 +58,7 @@ class SearchExplain extends Command
         $this->renderRanking('Trigram (word similarity × popularity, higher is better)', $lexical->trigram, $titles, $expectedIds);
         $this->renderRanking('Semantic (cosine similarity, higher is better)', $semantic, $titles, $expectedIds);
         $this->renderRanking("Hybrid ({$fusion} score, higher is better)", $hybrid, $titles, $expectedIds);
-        $this->renderHyde($hypothesis, $hydeSkipReason, $fusion, $hyde, $titleGuess, $hybridWithHyde, $titles, $expectedIds);
+        $this->renderHyde($hypothesis, $hydeSkipReason, $fusion, $hyde, $guessedTitle, $hybridWithHyde, $titles, $expectedIds);
 
         $expectedIds->each(fn (int $titleId) => $this->explainExpected(
             $titleId,
@@ -73,8 +70,7 @@ class SearchExplain extends Command
                 'Hybrid' => $hybrid,
                 ...($hypothesis === null ? [] : [
                     'HyDE' => $hyde,
-                    'Title text' => $titleFullText,
-                    'Title trgm' => $titleTrigram,
+                    'Guess' => $guessedTitle,
                     'HyDE fused' => $hybridWithHyde,
                 ]),
             ],
@@ -115,6 +111,7 @@ class SearchExplain extends Command
 
     /**
      * @param  Collection<int, float>  $hyde
+     * @param  Collection<int, float>  $guessedTitle
      * @param  Collection<int, float>  $hybridWithHyde
      * @param  Collection<int, Title>  $titles
      * @param  Collection<int, int>  $expectedIds
@@ -124,7 +121,7 @@ class SearchExplain extends Command
         ?string $skipReason,
         string $fusion,
         Collection $hyde,
-        ?LexicalMatches $titleGuess,
+        Collection $guessedTitle,
         Collection $hybridWithHyde,
         Collection $titles,
         Collection $expectedIds,
@@ -144,9 +141,8 @@ class SearchExplain extends Command
 
         $this->renderRanking('HyDE (cosine similarity to the hypothetical document, higher is better)', $hyde, $titles, $expectedIds);
 
-        if ($titleGuess !== null) {
-            $this->renderRanking('Full-text on the title guess (ts_rank × popularity, higher is better)', $titleGuess->fullText, $titles, $expectedIds);
-            $this->renderRanking('Trigram on the title guess (word similarity × popularity, higher is better)', $titleGuess->trigram, $titles, $expectedIds);
+        if ($hypothesis->title !== null) {
+            $this->renderRanking('Closest name to the title guess (whole-name similarity, higher is better)', $guessedTitle, $titles, $expectedIds);
         }
 
         $this->renderRanking("Hybrid + HyDE ({$fusion} score over full-text, trigram, HyDE and the title guess, higher is better)", $hybridWithHyde, $titles, $expectedIds);

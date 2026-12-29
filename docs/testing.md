@@ -248,7 +248,7 @@ Environment variables passed directly to the test step override `phpunit.xml`, s
 ```bash
 DB_DATABASE=tmdb_eval php artisan migrate
 DB_DATABASE=tmdb_eval php artisan search:benchmark            # replay recorded responses
-DB_DATABASE=tmdb_eval php artisan search:benchmark --record   # call the live APIs for new requests only
+DB_DATABASE=tmdb_eval php -d memory_limit=1G artisan search:benchmark --record   # call the live APIs for new requests only
 ```
 
 It truncates and reseeds its tables, so it refuses any database whose name doesn't end in `_eval`. Recordings are keyed by request, so record with the model settings of the `eval` job in `deploy.yml`.
