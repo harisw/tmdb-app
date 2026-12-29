@@ -73,7 +73,7 @@ flowchart LR
 - `HybridSearchService` combines **PostgreSQL full-text** (`tsvector` / `ts_rank`), **trigram** similarity and **semantic** (pgvector) results. The fusion method is configurable: Reciprocal Rank Fusion, min-max or z-score normalisation.
 - **HyDE** (Hypothetical Document Embeddings) sits behind a feature flag. An LLM writes a hypothetical catalogue entry for the query; that entry is embedded, and the model's title guess is also run through full-text search. HyDE is skipped for short queries and for queries that already match a title closely, which keeps latency and cost down.
 - `php artisan search:evaluate {fts|semantic|hybrid|hyde}` scores each mode against a **golden set of 86 queries** in six categories (exact, typo, descriptive, people, multilingual, Indonesian), reporting **Recall@10 and MRR** per category.
-- **Answers** sit behind a feature flag. On the Find more page, signed-in users can ask an LLM to pick the best matches from the retrieved titles and explain each one using only the catalogue entry.
+- **Answers** sit behind a feature flag. On the home and search pages, anyone can describe what they want and have an LLM pick the best matches from the retrieved titles and explain each one using only the catalogue entry. Questions are limited per IP address and per day.
 - **Quality gate:** every pull request runs `php artisan search:benchmark`, which fails when **Recall@10, MRR, faithfulness or p95 latency** misses its limit. It replays recorded API responses, so it is repeatable and free.
 
 ### 3. Resilient LLM gateway with observability
@@ -175,7 +175,7 @@ flowchart TB
 | Module              | Responsibility                                                                                                                 |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | **Catalog**         | Browse rows and paginated listings by genre, provider, keyword and language; title detail; viewer-aware eager loads            |
-| **Search**          | Full-text, trigram and semantic ranking fused into one list, HyDE, quick search and the Find more page                         |
+| **Search**          | Full-text, trigram and semantic ranking fused into one list, HyDE, quick search and the search page                            |
 | **KnowledgeGraph**  | Similar titles, graph neighbourhoods, constellations, and the reason pipeline                                                  |
 | **Personalisation** | Likes, ratings and lists, taste vectors, recommendations, onboarding                                                           |
 | **Accounts**        | Registration, Google sign-in, password reset, profile, avatars                                                                 |

@@ -40,6 +40,9 @@ function openAuthModal(tab) {
              short link list doesn't leave a slab of dead space beneath it. -->
         <ul class="menu menu-sm flex-1 overflow-y-auto p-2">
             <li>
+                <Link :href="baseUrl + '/search-all'" @click="closeMobileDrawer">Search</Link>
+            </li>
+            <li>
                 <details>
                     <summary>Genres</summary>
                     <ul>
@@ -70,9 +73,6 @@ function openAuthModal(tab) {
             </li>
             <li>
                 <Link :href="baseUrl + '/languages'" @click="closeMobileDrawer">Browse by Languages</Link>
-            </li>
-            <li>
-                <Link :href="baseUrl + '/search-all'" @click="closeMobileDrawer">Find more</Link>
             </li>
         </ul>
 

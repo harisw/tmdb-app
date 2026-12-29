@@ -28,6 +28,7 @@ export default function useInfiniteScroll(source, options = {}) {
     const hasMore = ref(next.value !== null)
     const query = ref({})
     const loading = ref(false)
+    const resetting = ref(false)
 
     // The reset watcher below reacts to the prop changing. But *our own*
     // pagination fetches also change the prop, and those are already applied by
@@ -52,6 +53,7 @@ export default function useInfiniteScroll(source, options = {}) {
     async function fetchItems(reset = false) {
         if (loading.value || (!hasMore.value && !reset)) return
         loading.value = true
+        resetting.value = reset
 
         const params = reset ? { ...query.value } : { ...query.value, ...next.value }
 
@@ -72,7 +74,10 @@ export default function useInfiniteScroll(source, options = {}) {
                 next.value = nextParams(res)
                 hasMore.value = next.value !== null
             },
-            onFinish: () => (loading.value = false),
+            onFinish: () => {
+                loading.value = false
+                resetting.value = false
+            },
         })
     }
 
@@ -99,6 +104,7 @@ export default function useInfiniteScroll(source, options = {}) {
     return {
         items,
         loading,
+        resetting,
         sentinel,
         fetchItems,
         hasMore,

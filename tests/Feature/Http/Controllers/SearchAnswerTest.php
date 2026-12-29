@@ -169,24 +169,67 @@ class SearchAnswerTest extends TestCase
         $this->get('/search-all')->assertInertia(fn ($page) => $page->where('canAsk', false));
     }
 
-    public function test_is_limited_to_twenty_questions_a_day(): void
-    {
-        $this->llmPicks([]);
-
-        for ($i = 0; $i < 20; $i++) {
-            $this->getJson('/search/answer?q=anything')->assertOk();
-        }
-
-        $this->getJson('/search/answer?q=anything')->assertTooManyRequests();
-        $this->getJson('/search?q=anything')->assertOk();
-    }
-
-    public function test_guests_cannot_ask(): void
+    public function test_guests_can_ask(): void
     {
         auth()->logout();
+        $title = $this->searchableTitle();
+        $this->llmPicks([['candidate' => 1, 'reason' => 'Fits.']]);
 
-        $this->getJson('/search/answer?q=anything')->assertRedirect();
-        $this->get('/search-all')->assertInertia(fn ($page) => $page->where('canAsk', false));
+        $this->getJson('/search/answer?q=anything')->assertOk()->assertJsonPath('picks.0.title.id', $title->id);
+        $this->get('/search-all')->assertInertia(fn ($page) => $page->where('canAsk', true));
+    }
+
+    public function test_limits_the_questions_from_one_address(): void
+    {
+        config(['search.question_limits.per_ip_in_five_minutes' => 1]);
+        $this->llmPicks([]);
+
+        $this->getJson('/search/answer?q=anything')->assertOk();
+        $this->getJson('/search/answer?q=anything')->assertTooManyRequests();
+        $this->getJson('/search?q=anything')->assertOk();
+
+        $this->travel(5)->minutes();
+        $this->getJson('/search/answer?q=anything')->assertOk();
+    }
+
+    public function test_tells_visitors_behind_cloudflare_apart(): void
+    {
+        auth()->logout();
+        config(['search.question_limits.per_ip_in_five_minutes' => 1]);
+        $this->llmPicks([]);
+        $this->withServerVariables(['REMOTE_ADDR' => '173.245.48.7']);
+
+        $this->getJson('/search/answer?q=anything', ['X-Forwarded-For' => '203.0.113.1'])->assertOk();
+        $this->getJson('/search/answer?q=anything', ['X-Forwarded-For' => '203.0.113.2'])->assertOk();
+        $this->getJson('/search/answer?q=anything', ['X-Forwarded-For' => '198.51.100.1, 203.0.113.2'])->assertTooManyRequests();
+    }
+
+    public function test_ignores_a_forwarded_address_that_did_not_come_through_cloudflare(): void
+    {
+        auth()->logout();
+        config(['search.question_limits.per_ip_in_five_minutes' => 1]);
+        $this->llmPicks([]);
+
+        $this->getJson('/search/answer?q=anything', ['X-Forwarded-For' => '203.0.113.1'])->assertOk();
+        $this->getJson('/search/answer?q=anything', ['X-Forwarded-For' => '203.0.113.2'])->assertTooManyRequests();
+    }
+
+    public function test_limits_the_questions_from_everyone_in_a_day(): void
+    {
+        config(['search.question_limits.per_day' => 1]);
+        $this->llmPicks([]);
+
+        $this->getJson('/search/answer?q=anything')->assertOk();
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->getJson('/search/answer?q=anything')->assertTooManyRequests();
+    }
+
+    public function test_the_home_page_offers_answers_while_the_flag_is_on(): void
+    {
+        auth()->logout();
+        $this->get('/')->assertInertia(fn ($page) => $page->where('canAsk', true));
+
+        FeatureFlag::SearchAnswers->setActive(false);
+        $this->get('/')->assertInertia(fn ($page) => $page->where('canAsk', false));
     }
 
     public function test_the_find_more_page_offers_answers_and_keeps_its_filters(): void

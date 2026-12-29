@@ -28,7 +28,7 @@ Route::middleware('throttle:40,1')->group(function () {
     Route::get('/search-all', [SearchController::class, 'searchAll'])->name('search-all-title');
 });
 Route::get('/search/answer', [SearchController::class, 'answer'])
-    ->middleware(['auth', 'verified', 'throttle:20,1440,search-answer'])
+    ->middleware('throttle:search-answer')
     ->name('search-answer');
 
 Route::get('/graph', [TitleGraphController::class, 'index'])->name('title-graph');

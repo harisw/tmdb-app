@@ -41,7 +41,7 @@ class SearchController extends Controller
 
         return Inertia::render('TitleSearchAll', [
             'filters' => $filters,
-            'canAsk' => FeatureFlag::SearchAnswers->isActive() && (bool) $viewer->user?->hasVerifiedEmail(),
+            'canAsk' => FeatureFlag::SearchAnswers->isActive(),
             'genres' => Genre::mostUsed()->get(),
             'languages' => Language::mostUsed()->get(),
             'tags' => Keyword::mostUsed(self::TAG_MIN_TITLES)->get(),
