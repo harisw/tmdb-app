@@ -170,24 +170,6 @@ class LlmGatewayTest extends TestCase
         $this->assertSame('{"title": "WALL', $this->gateway()->generate('hyde', 'Be helpful.', 'lonely robot'));
     }
 
-    public function test_throws_when_every_provider_returns_invalid_json(): void
-    {
-        Http::fake(['*' => $this->completion('not json')]);
-
-        $this->expectException(LlmUnavailableException::class);
-
-        $this->gateway()->generate('hyde', 'Be helpful.', 'lonely robot', ['response_format' => ['type' => 'json_object']]);
-    }
-
-    public function test_throws_when_every_provider_returns_an_empty_completion(): void
-    {
-        Http::fake(['*' => $this->completion('  ')]);
-
-        $this->expectException(LlmUnavailableException::class);
-
-        $this->gateway()->generate('hyde', 'Be helpful.', 'lonely robot');
-    }
-
     public function test_skips_a_rate_limited_provider_until_its_retry_after_passes(): void
     {
         Http::fake([

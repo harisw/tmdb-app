@@ -36,7 +36,7 @@ npm run lint         # ESLint over resources/js
 npm run format       # Prettier write
 npm run format:check # Prettier check, as CI runs it
 
-composer run test                                     # config:clear, then full suite
+composer run test                                     # config:clear, then full suite in 4 processes
 php artisan test --compact tests/Feature/Some/File.php # single file
 php artisan test --compact --filter=testName          # single test
 vendor/bin/pint --dirty                               # format changed PHP

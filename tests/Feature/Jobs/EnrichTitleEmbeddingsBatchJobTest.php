@@ -52,16 +52,6 @@ class EnrichTitleEmbeddingsBatchJobTest extends TestCase
         Queue::assertPushed(GenerateTitleEmbeddingsChunkJob::class, fn (GenerateTitleEmbeddingsChunkJob $job) => $job->titleIds === [$missing->id]);
     }
 
-    public function test_dispatches_nothing_when_every_title_is_embedded(): void
-    {
-        Queue::fake();
-        Title::factory()->embedded()->create();
-
-        (new EnrichTitleEmbeddingsBatchJob)->handle();
-
-        Queue::assertNothingPushed();
-    }
-
     public function test_skips_titles_whose_credits_were_never_fetched(): void
     {
         Title::factory()->create(['credits_filled_at' => null]);

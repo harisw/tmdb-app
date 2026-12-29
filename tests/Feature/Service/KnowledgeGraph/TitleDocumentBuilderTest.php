@@ -44,15 +44,14 @@ class TitleDocumentBuilderTest extends TestCase
     public function test_caps_cast_at_billing_order_five(): void
     {
         $title = Title::factory()->create();
-        foreach (['A' => 0, 'B' => 5, 'FarDown' => 6] as $name => $order) {
+        foreach (['Lead' => 0, 'Sixth' => 5, 'Seventh' => 6] as $name => $order) {
             $this->attachCast($title, $name, $order);
         }
 
         $doc = app(TitleDocumentBuilder::class)->build($title->fresh());
 
-        $this->assertStringContainsString('A', $doc);
-        $this->assertStringContainsString('B', $doc);          // order 5 kept
-        $this->assertStringNotContainsString('FarDown', $doc); // order 6 dropped
+        $this->assertStringContainsString('Cast: Lead, Sixth', $doc);
+        $this->assertStringNotContainsString('Seventh', $doc);
     }
 
     public function test_omits_empty_sections(): void

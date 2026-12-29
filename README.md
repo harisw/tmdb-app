@@ -251,7 +251,7 @@ docker-compose -f docker-compose.local.yml up
 The suite needs a real PostgreSQL database (`tmdb_test`), because search and similarity rely on `tsvector` and pgvector operators. Setup steps are in [`docs/testing.md`](docs/testing.md).
 
 ```bash
-composer run test                              # full suite
+composer run test                              # full suite, in 4 processes
 php artisan test --compact --filter=testName   # a single test
 php artisan search:evaluate hybrid             # search quality vs. golden set
 DB_DATABASE=tmdb_eval php artisan search:benchmark   # the CI quality gate

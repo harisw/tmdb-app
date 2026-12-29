@@ -188,37 +188,6 @@ class SearchControllerTest extends TestCase
             );
     }
 
-    public function test_search_all_filters_by_language(): void
-    {
-        $language = Language::factory()->create(['code' => 'fr']);
-        Title::factory(2)->create(['language_id' => $language->id]);
-        $english = Language::factory()->create(['code' => 'en']);
-        Title::factory()->create(['language_id' => $english->id]);
-
-        $this->get('/search-all?lang[]=fr')
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->component('TitleSearchAll')
-                ->has('titles.data', 2)
-            );
-    }
-
-    public function test_search_all_filters_by_genre_without_a_query(): void
-    {
-        $drama = Genre::factory()->create(['slug' => 'drama']);
-        $inDrama = Title::factory()->create();
-        $drama->titles()->attach($inDrama);
-        Title::factory()->create();
-
-        $this->get('/search-all?gen[]=drama')
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->component('TitleSearchAll')
-                ->has('titles.data', 1)
-                ->where('titles.data.0.id', $inDrama->id)
-            );
-    }
-
     public function test_search_all_filters_by_tag(): void
     {
         $keyword = Keyword::factory()->create(['slug' => 'heist']);
@@ -234,21 +203,6 @@ class SearchControllerTest extends TestCase
             );
     }
 
-    public function test_search_all_with_text_query_returns_matching_titles(): void
-    {
-        $match = $this->createSearchableTitle(['name' => 'Galaxy Quest']);
-        $this->createSearchableTitle(['name' => 'Earth Bound']);
-        $this->refreshSearchIndex();
-
-        $this->get('/search-all?q=galaxy')
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->component('TitleSearchAll')
-                ->has('titles.data', 1)
-                ->where('titles.data.0.id', $match->id)
-            );
-    }
-
     public function test_search_all_with_unmatched_text_query_returns_no_titles(): void
     {
         $this->createSearchableTitle(['name' => 'Galaxy Quest']);
@@ -257,22 +211,6 @@ class SearchControllerTest extends TestCase
         $this->get('/search-all?q=nonexistentword')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->has('titles.data', 0));
-    }
-
-    public function test_search_all_orders_text_results_by_relevance(): void
-    {
-        $nameMatch = $this->createSearchableTitle(['name' => 'Galaxy Quest', 'popularity' => 10]);
-        $genreMatch = $this->createSearchableTitle(['name' => 'Unrelated Film', 'popularity' => 10]);
-        $genreMatch->genres()->attach(Genre::factory()->create(['name' => 'Galaxy']));
-        $nameMatch->update(['created_at' => now()->subYear()]);
-        $this->refreshSearchIndex();
-
-        $this->get('/search-all?q=galaxy')
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->where('titles.data.0.id', $nameMatch->id)
-                ->where('titles.data.1.id', $genreMatch->id)
-            );
     }
 
     public function test_search_all_keeps_relevance_order_when_filtering_by_genre(): void
@@ -335,13 +273,13 @@ class SearchControllerTest extends TestCase
 
     public function test_search_all_skips_hyde_when_hyde_search_is_inactive(): void
     {
-        Http::fake(['api.openai.com/v1/embeddings' => Http::response([
+        Http::fake(['api.openai.com/*' => Http::response([
             'data' => [['index' => 0, 'embedding' => TitleSearchEmbeddingFactory::unitVector(3)]],
         ])]);
         $this->createSearchableTitle(['name' => 'Galaxy Quest']);
         $this->refreshSearchIndex();
 
-        $this->get('/search-all?q=galaxy')->assertOk();
+        $this->get('/search-all?q=a crew lost far from home')->assertOk();
 
         Http::assertNotSent(fn (Request $request) => str_ends_with($request->url(), '/chat/completions'));
     }

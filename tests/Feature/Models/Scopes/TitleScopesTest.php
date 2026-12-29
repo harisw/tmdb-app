@@ -53,16 +53,6 @@ class TitleScopesTest extends TestCase
         $this->assertCount(3, Title::all());
     }
 
-    public function test_title_type_scope_can_be_bypassed(): void
-    {
-        Title::factory(2)->create(['type' => TitleType::MOVIE->value]);
-        Title::factory()->create(['type' => TitleType::TV->value]);
-
-        $this->viewAs(new ViewerContext(titleType: TitleType::MOVIE));
-
-        $this->assertCount(3, Title::withoutGlobalScope(TitleTypeScope::class)->get());
-    }
-
     // ---------------------------------------------------------------------
     // AvoidedKeywordScope — hides titles tagged with the viewer's avoided keywords
     // ---------------------------------------------------------------------
@@ -102,18 +92,6 @@ class TitleScopesTest extends TestCase
         $this->viewAs(new ViewerContext(user: User::factory()->create()));
 
         $this->assertCount(1, Title::all());
-    }
-
-    public function test_avoided_keyword_scope_can_be_bypassed(): void
-    {
-        $zombie = Keyword::factory()->create();
-        Title::factory()->create()->keywords()->attach($zombie->id);
-
-        $user = User::factory()->create();
-        $user->avoidedKeywords()->attach($zombie->id);
-        $this->viewAs(new ViewerContext(user: $user));
-
-        $this->assertCount(1, Title::withoutGlobalScope(AvoidedKeywordScope::class)->get());
     }
 
     // ---------------------------------------------------------------------

@@ -4,11 +4,13 @@
 
 This project uses **PHPUnit Feature tests** backed by a real **PostgreSQL** database. Tests are located in `tests/Feature/`.
 
-Run all tests:
+Run all tests, split over four processes:
 
 ```bash
-php artisan test
+composer run test
 ```
+
+Each process uses its own database (`tmdb_test_test_1` to `tmdb_test_test_4`), created on the first run, so the database user needs permission to create databases.
 
 Run a specific file:
 

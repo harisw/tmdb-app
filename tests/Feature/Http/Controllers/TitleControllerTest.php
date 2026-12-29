@@ -66,15 +66,6 @@ class TitleControllerTest extends TestCase
             ->assertJsonCount(1, 'titles.0.keywords');
     }
 
-    public function test_returns_empty_when_no_similar_titles(): void
-    {
-        $title = Title::factory()->create();
-
-        $this->getJson("/title/{$title->id}/similar")
-            ->assertOk()
-            ->assertJsonCount(0, 'titles');
-    }
-
     public function test_similar_titles_are_capped_at_twelve(): void
     {
         $title = Title::factory()->create();

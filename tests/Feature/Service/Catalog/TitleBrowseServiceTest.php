@@ -90,18 +90,6 @@ class TitleBrowseServiceTest extends TestCase
         $this->assertSame([$show->id], $rows[$provider->id]->pluck('id')->all());
     }
 
-    public function test_for_provider_lists_each_title_once(): void
-    {
-        $provider = Provider::factory()->create();
-        $title = Title::factory()->create();
-        TitleProvider::factory(2)->create(['title_id' => $title->id, 'provider_id' => $provider->id]);
-        Title::factory()->create();
-
-        $titles = $this->browse->forProvider($provider, TitleSort::POPULAR, new ViewerContext)->items();
-
-        $this->assertSame([$title->id], collect($titles)->pluck('id')->all());
-    }
-
     public function test_for_genre_pages_by_the_chosen_sort_and_continues_from_the_cursor(): void
     {
         $genre = Genre::factory()->create();

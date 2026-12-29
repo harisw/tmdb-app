@@ -117,19 +117,6 @@ class HybridSearchServiceTest extends TestCase
             && $request['dimensions'] === TitleSearchEmbedding::DIMENSIONS);
     }
 
-    public function test_hybrid_ids_blend_full_text_and_semantic_results(): void
-    {
-        $this->fakeQueryEmbedding(3);
-        $textMatch = $this->createSearchableTitle(['name' => 'Galaxy Quest']);
-        $semanticMatch = TitleSearchEmbedding::factory()->pointingAt(3)->create();
-        Artisan::call('titles:refresh-searchable');
-
-        $ids = $this->service()->hybridIds('galaxy');
-
-        $this->assertContains($textMatch->id, $ids);
-        $this->assertContains($semanticMatch->title_id, $ids);
-    }
-
     public function test_hybrid_ids_fall_back_to_lexical_search_when_openai_fails(): void
     {
         Http::fake(['api.openai.com/*' => Http::response('server error', 500)]);

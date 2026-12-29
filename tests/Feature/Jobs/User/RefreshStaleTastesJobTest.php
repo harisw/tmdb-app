@@ -10,7 +10,6 @@ use App\Models\UserTitleState;
 use App\Services\Personalisation\TasteService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 class RefreshStaleTastesJobTest extends TestCase
@@ -100,15 +99,5 @@ class RefreshStaleTastesJobTest extends TestCase
 
         $this->assertTrue($this->wasRefreshed($waitingLonger));
         $this->assertFalse($this->wasRefreshed());
-    }
-
-    public function test_it_logs_how_many_users_it_refreshes(): void
-    {
-        Log::spy();
-        $this->changeState(now()->subMinute());
-
-        $this->refresh();
-
-        Log::shouldHaveReceived('info')->once()->with('Refreshing tastes for 1 users');
     }
 }

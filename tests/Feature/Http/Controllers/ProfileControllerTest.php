@@ -111,6 +111,7 @@ class ProfileControllerTest extends TestCase
         $this->assertSame('new_name', $user->username);
         $this->assertSame($country->id, $user->country_id);
         $this->assertSame('bottts', $user->extra_attributes->get('avatar.style'));
+        $this->assertSame('new_name', $user->extra_attributes->get('avatar.seed'));
     }
 
     public function test_update_rejects_a_username_taken_by_someone_else(): void

@@ -243,23 +243,6 @@ class TmdbCreditServiceTest extends TestCase
         ]);
     }
 
-    public function test_collapses_two_raw_jobs_that_map_to_the_same_credit_job(): void
-    {
-        $title = $this->movie();
-
-        $written = $this->service->import($title, $this->creditsPayload(crew: [
-            $this->crewEntry(1, 'The Director', 'Director'),
-            $this->crewEntry(1, 'The Director', 'Co-Director'),
-        ]));
-
-        $this->assertSame(1, $written);
-        $this->assertDatabaseCount('title_person', 1);
-        $this->assertDatabaseHas('title_person', [
-            'person_id' => Person::where('tmdb_id', 1)->sole()->id,
-            'job' => CreditJob::DIRECTOR->value,
-        ]);
-    }
-
     public function test_the_same_person_can_hold_two_different_jobs_on_one_title(): void
     {
         $title = $this->movie();

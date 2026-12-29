@@ -27,6 +27,7 @@
     },
     "require-dev": {
         "barryvdh/laravel-ide-helper": "^3.5",
+        "brianium/paratest": "^7.20",
         "fakerphp/faker": "^1.23",
         "fruitcake/laravel-debugbar": "^4.2",
         "larastan/larastan": "^3.0",
@@ -72,7 +73,7 @@
         ],
         "test": [
             "@php artisan config:clear --ansi",
-            "@php artisan test"
+            "@php artisan test --parallel --processes=4"
         ],
         "pint": [
             "./vendor/bin/pint"

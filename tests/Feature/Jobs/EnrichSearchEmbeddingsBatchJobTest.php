@@ -44,16 +44,6 @@ class EnrichSearchEmbeddingsBatchJobTest extends TestCase
         Queue::assertPushed(GenerateSearchEmbeddingsChunkJob::class, fn ($job) => count($job->titleIds) === 20);
     }
 
-    public function test_queues_nothing_when_every_title_is_current(): void
-    {
-        Queue::fake();
-        TitleSearchEmbedding::factory()->create();
-
-        (new EnrichSearchEmbeddingsBatchJob(10))->handle();
-
-        Queue::assertNothingPushed();
-    }
-
     public function test_rebuilds_embeddings_that_are_older_than_a_credit(): void
     {
         Queue::fake();

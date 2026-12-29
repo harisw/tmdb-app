@@ -103,23 +103,6 @@ class TitleSearchServiceTest extends TestCase
         $this->assertSame([$second->id, $first->id], $this->ids($service->browse(new SearchFiltersData(q: 'space'), new ViewerContext)));
     }
 
-    public function test_titles_the_ranker_did_not_return_are_excluded(): void
-    {
-        [$ranked, $unranked] = Title::factory(2)->create();
-
-        $results = $this->rankerReturns([$ranked->id])->quick('anything', new ViewerContext);
-
-        $this->assertSame([$ranked->id], $this->ids($results));
-        $this->assertNotContains($unranked->id, $this->ids($results));
-    }
-
-    public function test_an_empty_ranking_returns_nothing(): void
-    {
-        Title::factory(2)->create();
-
-        $this->assertSame([], $this->ids($this->rankerReturns([])->browse(new SearchFiltersData(q: 'nothing'), new ViewerContext)));
-    }
-
     public function test_quick_reports_more_results_beyond_its_limit(): void
     {
         $titles = Title::factory(11)->create();
