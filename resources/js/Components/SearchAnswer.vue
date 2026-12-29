@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, useId } from 'vue'
-import { askAboutResults } from '../utils/api.js'
+import { askAboutResults, HttpStatusCode } from '../utils/api.js'
 import { onPosterError } from '../utils/img.js'
 import { button } from '../variants/button.js'
 
@@ -35,7 +35,7 @@ async function ask() {
         picks.value = await askAboutResults(props.filters)
     } catch (failure) {
         error.value =
-            failure.response?.status === 429
+            failure.response?.status === HttpStatusCode.TooManyRequests
                 ? 'Too many questions for now. Try again later.'
                 : 'Picks are unavailable right now. Try again in a minute.'
     }

@@ -13,6 +13,7 @@ use App\Services\Llm\HttpRecorder;
 use App\Services\Search\FaithfulnessJudge;
 use App\Services\Search\HybridSearchService;
 use App\Services\Search\TitleAnswerService;
+use App\Services\Telemetry\Stopwatch;
 use Closure;
 use Database\Seeders\SearchBenchmarkSeeder;
 use Illuminate\Console\Attributes\Description;
@@ -153,10 +154,10 @@ class SearchBenchmark extends Command
      */
     private function timed(Closure $run): array
     {
-        $startedAt = hrtime(true);
+        $stopwatch = Stopwatch::start();
         $replayedBefore = $this->recorder->replayedMilliseconds();
         $result = $run();
 
-        return [$result, (hrtime(true) - $startedAt) / 1e6 + $this->recorder->replayedMilliseconds() - $replayedBefore];
+        return [$result, $stopwatch->milliseconds() + $this->recorder->replayedMilliseconds() - $replayedBefore];
     }
 }

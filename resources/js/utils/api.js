@@ -1,5 +1,7 @@
 import axios from 'axios'
 
+export { HttpStatusCode } from 'axios'
+
 export async function fetchTitle(id) {
     const { data } = await axios.get(`/title/${id}`)
     return data.title

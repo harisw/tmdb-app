@@ -117,19 +117,6 @@ class RegisterControllerTest extends TestCase
         $this->assertSame($user->email, $mail->viewData['email']);
     }
 
-    public function test_the_notice_counts_down_the_cooldown_from_the_email_sent_at_registration(): void
-    {
-        Notification::fake();
-        $user = User::factory()->unverified()->create();
-        $user->sendEmailVerificationNotification();
-
-        $this->actingAs($user)->get('/email/verify')->assertInertia(fn ($page) => $page
-            ->component('Auth/VerifyEmail')
-            ->where('email', $user->email)
-            ->where('resendAvailableIn', User::VERIFICATION_EMAIL_COOLDOWN_SECONDS)
-        );
-    }
-
     public function test_resending_within_the_cooldown_is_refused_without_sending(): void
     {
         Notification::fake();

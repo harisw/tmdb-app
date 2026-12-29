@@ -101,7 +101,7 @@ class TitleGraphControllerTest extends TestCase
     public function test_neighbors_requires_title_slug(): void
     {
         $this->getJson('/graph/neighbors')
-            ->assertStatus(422)
+            ->assertUnprocessable()
             ->assertJsonValidationErrorFor('title_slug');
     }
 

@@ -18,6 +18,7 @@ use App\Services\Search\TitleSearchService;
 use Illuminate\Http\JsonResponse;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpStatus;
 
 class SearchController extends Controller
 {
@@ -53,12 +54,12 @@ class SearchController extends Controller
 
     public function answer(AnswerSearchRequest $request, ViewerContext $viewer, TitleAnswerService $answers): JsonResponse
     {
-        abort_unless(FeatureFlag::SearchAnswers->isActive(), 404);
+        abort_unless(FeatureFlag::SearchAnswers->isActive(), HttpStatus::HTTP_NOT_FOUND);
 
         try {
             $answer = $answers->answer($request->filters(), $viewer);
         } catch (LlmUnavailableException) {
-            abort(503);
+            abort(HttpStatus::HTTP_SERVICE_UNAVAILABLE);
         }
 
         return response()->json(['picks' => AnswerPickResource::collection($answer->picks)]);

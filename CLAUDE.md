@@ -94,7 +94,7 @@ Each module exposes a few entry services; the rest of its classes are internal, 
 | `Personalisation` | `TitleInteractionService`, `TasteService`, `RecommendationService`, `OnboardingService`, `UserTitleListService` | | `TitleEventController`, `UserTitleListController`, `OnboardingController`, `HomeController`, `RefreshStaleTastesJob` |
 | `Accounts` | `UserService` (registration, Google sign-in, password reset, profile), `AvatarService` | | Auth controllers, `ProfileController`, `ViewerPreferenceController`, `admin:*` commands |
 | `Llm` (platform) | `LlmGateway`, `OpenAIEmbeddingService` | | Search, Personalisation, the title and search embedding jobs |
-| `Telemetry` (platform) | `LatencyTrace` | | Search, Llm, `LogSearchLatency` middleware |
+| `Telemetry` (platform) | `LatencyTrace` (steps of a search request), `Stopwatch` (elapsed milliseconds) | | Search, Llm, `LogSearchLatency` middleware, `MeasureDatabaseCost` job middleware, `search:benchmark` |
 | `Database` (ops) | `QueryCounter` | | `MeasureDatabaseCost` job middleware, `db:*` commands |
 
 Each folder holds one kind of class:

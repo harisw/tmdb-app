@@ -3,6 +3,7 @@
 namespace App\Jobs\Middleware;
 
 use App\Services\Database\QueryCounter;
+use App\Services\Telemetry\Stopwatch;
 use Closure;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -41,7 +42,7 @@ class MeasureDatabaseCost
 
         $queriesBefore = $counter->queries();
         $millisecondsBefore = $counter->milliseconds();
-        $startedAt = hrtime(true);
+        $stopwatch = Stopwatch::start();
         $outcome = 'failed';
 
         try {
@@ -50,7 +51,7 @@ class MeasureDatabaseCost
 
             return $result;
         } finally {
-            $durationMs = (hrtime(true) - $startedAt) / 1e6;
+            $durationMs = $stopwatch->milliseconds();
             $queries = $counter->queries() - $queriesBefore;
             $dbTimeMs = $counter->milliseconds() - $millisecondsBefore;
 

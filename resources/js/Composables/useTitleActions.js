@@ -1,7 +1,7 @@
 import { computed, ref, toValue, watch } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import { useUiStore } from '../stores/ui.js'
-import { recordTitleEvent } from '../utils/api.js'
+import { HttpStatusCode, recordTitleEvent } from '../utils/api.js'
 
 const STATE_KEY = { like: 'liked', watchlist: 'to_watch', watched: 'watched' }
 const blank = () => ({ liked: false, to_watch: false, watched: false, rate: null })
@@ -92,9 +92,9 @@ export default function useTitleActions(src) {
             target.user_state = state.value
         } catch (e) {
             state.value = snapshot
-            if (e.response?.status === 401) {
+            if (e.response?.status === HttpStatusCode.Unauthorized) {
                 askToSignIn(key)
-            } else if (e.response?.status === 403) {
+            } else if (e.response?.status === HttpStatusCode.Forbidden) {
                 askToVerify()
             }
         } finally {

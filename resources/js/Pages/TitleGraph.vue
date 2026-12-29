@@ -17,7 +17,7 @@ import { createStarfield } from '../Composables/graph/starfield.js'
 import { syncTrailUrl } from '../Composables/graph/trailUrl.js'
 import { REASON_GROUPS, linkHeadline, linkMatchesGroups } from '../constants/reasons.js'
 import { onPosterError } from '../utils/img.js'
-import { fetchGraphNeighbours, fetchTitle } from '../utils/api.js'
+import { fetchGraphNeighbours, fetchTitle, HttpStatusCode } from '../utils/api.js'
 import { button } from '../variants/button.js'
 
 const props = defineProps({
@@ -80,7 +80,7 @@ async function loadInitial(rootSlug, trailSlugs = []) {
         if (expansions.length) graph.settleAndFit()
         syncTrailUrl(trailTitles.value)
     } catch (e) {
-        error.value = e.response?.status === 404 ? 'missing' : 'failed'
+        error.value = e.response?.status === HttpStatusCode.NotFound ? 'missing' : 'failed'
     } finally {
         loading.value = false
     }

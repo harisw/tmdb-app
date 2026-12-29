@@ -17,12 +17,12 @@ class LatencyTrace
      */
     public function measure(string $step, Closure $work): mixed
     {
-        $startedAt = hrtime(true);
+        $stopwatch = Stopwatch::start();
 
         try {
             return $work();
         } finally {
-            $this->record($step, (hrtime(true) - $startedAt) / 1e6);
+            $this->record($step, $stopwatch->milliseconds());
         }
     }
 

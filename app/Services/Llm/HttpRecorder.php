@@ -2,10 +2,12 @@
 
 namespace App\Services\Llm;
 
+use App\Services\Telemetry\Stopwatch;
 use Closure;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
-use GuzzleHttp\Psr7\Response;
+use GuzzleHttp\Psr7\Response as PsrResponse;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Sleep;
 use LogicException;
 use Psr\Http\Message\RequestInterface;
@@ -63,7 +65,7 @@ class HttpRecorder
         $recording = $this->used[$key] = $this->recordings[$key];
         $this->replayedMilliseconds += $recording['milliseconds'];
 
-        return Create::promiseFor(new Response(200, ['Content-Type' => 'application/json'], $recording['body']));
+        return Create::promiseFor(new PsrResponse(headers: ['Content-Type' => 'application/json'], body: $recording['body']));
     }
 
     /**
@@ -75,24 +77,25 @@ class HttpRecorder
             throw new LogicException("No recorded response for {$request->getUri()}. A prompt, model or document changed, so run search:benchmark --record and commit the result.");
         }
 
-        $startedAt = hrtime(true);
+        $stopwatch = Stopwatch::start();
 
-        return $handler($request, $options)->then(function (ResponseInterface $response) use ($key, $handler, $request, $options, $startedAt) {
-            $wait = (int) ceil((float) $response->getHeaderLine('Retry-After'));
+        return $handler($request, $options)->then(function (ResponseInterface $psrResponse) use ($key, $handler, $request, $options, $stopwatch) {
+            $response = new Response($psrResponse);
+            $wait = (int) ceil((float) $response->header('Retry-After'));
 
-            if ($response->getStatusCode() === 429 && $wait > 0 && $wait <= self::MAX_WAIT_SECONDS) {
+            if ($response->tooManyRequests() && $wait > 0 && $wait <= self::MAX_WAIT_SECONDS) {
                 Sleep::for($wait)->seconds();
 
                 return $this->record($key, $handler, $request, $options);
             }
 
-            if ($response->getStatusCode() === 200) {
-                $this->recordings[$key] = $this->used[$key] = ['body' => (string) $response->getBody(), 'milliseconds' => (hrtime(true) - $startedAt) / 1e6];
+            if ($response->ok()) {
+                $this->recordings[$key] = $this->used[$key] = ['body' => $response->body(), 'milliseconds' => $stopwatch->milliseconds()];
                 $this->write($this->recordings);
-                $response->getBody()->rewind();
+                $psrResponse->getBody()->rewind();
             }
 
-            return $response;
+            return $psrResponse;
         });
     }
 

@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 class SearchAnswerTest extends TestCase
@@ -234,7 +235,7 @@ class SearchAnswerTest extends TestCase
 
         Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context) => $message === 'Search latency'
             && $context['route'] === 'search-answer'
-            && $context['status'] === 200
+            && $context['status'] === Response::HTTP_OK
             && array_keys($context['steps_ms']) === ['boot', 'full_text', 'trigram', 'embedding', 'vector_search', 'load_titles', 'answer-search:openai']
             && abs($context['total_ms'] - array_sum($context['steps_ms']) - $context['other_ms']) < 0.2
             && ! str_contains(json_encode($context), 'space film'))->once();
