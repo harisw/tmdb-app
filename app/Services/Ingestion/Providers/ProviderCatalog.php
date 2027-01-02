@@ -8,6 +8,7 @@ use App\Models\Country;
 use App\Models\CountryProvider;
 use App\Models\Provider;
 use App\Models\ProviderAlias;
+use App\Services\Ingestion\NameSlugger;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -116,7 +117,7 @@ class ProviderCatalog
 
     private function createProvider(ProviderData $provider): Provider
     {
-        $slug = Str::slug($provider->name);
+        $slug = NameSlugger::slug($provider->name) ?: "provider-{$provider->tmdb_id}";
 
         return Provider::create([
             'slug' => Provider::disableCache()->where('slug', $slug)->exists() ? "{$slug}-{$provider->tmdb_id}" : $slug,

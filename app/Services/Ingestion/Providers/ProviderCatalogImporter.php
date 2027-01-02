@@ -8,10 +8,10 @@ use App\Models\Country;
 use App\Models\CountryProvider;
 use App\Models\Provider;
 use App\Models\ProviderAlias;
+use App\Services\Ingestion\NameSlugger;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 class ProviderCatalogImporter
@@ -100,7 +100,7 @@ class ProviderCatalogImporter
 
     private function createProvider(ProviderData $provider): int
     {
-        $slug = Str::slug($provider->name);
+        $slug = NameSlugger::slug($provider->name) ?: "provider-{$provider->tmdb_id}";
         $slug = $this->usedSlugs->has($slug) ? "{$slug}-{$provider->tmdb_id}" : $slug;
         $this->usedSlugs->put($slug, true);
 

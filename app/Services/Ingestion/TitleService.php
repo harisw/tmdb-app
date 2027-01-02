@@ -116,6 +116,10 @@ class TitleService
     {
         $ids = [];
         foreach ($items as $item) {
+            if ($item->slug === '') {
+                continue;
+            }
+
             $id = $this->relationCache[$class]->get($item->slug);
             if (! $id) {
                 $id = $class::firstOrCreate(['slug' => $item->slug], ['name' => $item->name])->id;

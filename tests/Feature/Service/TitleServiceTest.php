@@ -254,4 +254,18 @@ class TitleServiceTest extends TestCase
             && $context['slug'] === 'broken-title'
             && $context['exception'] instanceof QueryException);
     }
+
+    public function test_insert_bulk_keeps_non_latin_relations_apart_and_skips_names_without_letters(): void
+    {
+        $data = [array_values($this->makeRow([
+            'keywords' => '勇敢的心, 용기, !!!',
+            'production_companies' => '大麦娱乐, 東映アニメーション, !!!',
+        ]))];
+
+        $this->assertSame(1, TitleService::insertBulk($data, $this->headers));
+
+        $title = Title::sole();
+        $this->assertEqualsCanonicalizing(['勇敢的心', '용기'], $title->keywords()->pluck('name')->all());
+        $this->assertEqualsCanonicalizing(['大麦娱乐', '東映アニメーション'], $title->companies()->pluck('name')->all());
+    }
 }

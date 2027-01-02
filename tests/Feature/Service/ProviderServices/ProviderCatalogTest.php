@@ -125,4 +125,11 @@ class ProviderCatalogTest extends TestCase
         $this->assertSame('discovery plus', ProviderCatalog::normalizeName('Discovery +'));
         $this->assertNotSame(ProviderCatalog::normalizeName('AMC'), ProviderCatalog::normalizeName('AMC+'));
     }
+
+    public function test_gives_a_provider_whose_name_has_no_letters_a_slug_from_its_tmdb_id(): void
+    {
+        $providerId = (new ProviderCatalog)->findOrCreateTmdbProvider($this->tmdbProvider(901, '!!!'));
+
+        $this->assertSame('provider-901', Provider::findOrFail($providerId)->slug);
+    }
 }

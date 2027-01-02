@@ -2,9 +2,9 @@
 
 namespace App\Data\DTOs\TmdbApi;
 
+use App\Services\Ingestion\NameSlugger;
 use Spatie\LaravelData\Attributes\Computed;
 use Spatie\LaravelData\Data;
-use Str;
 
 class TmdbGenreData extends Data
 {
@@ -14,6 +14,6 @@ class TmdbGenreData extends Data
     public function __construct(
         public readonly string $name
     ) {
-        $this->slug = Str::slug($this->name);
+        $this->slug = NameSlugger::slug($this->name);
     }
 }

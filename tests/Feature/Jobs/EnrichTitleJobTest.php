@@ -85,4 +85,27 @@ class EnrichTitleJobTest extends TestCase
 
         $this->assertEqualsCanonicalizing(['0', '007', '7'], $title->keywords()->pluck('name')->all());
     }
+
+    public function test_gives_non_latin_keywords_their_own_slug_and_skips_names_without_letters(): void
+    {
+        $title = Title::factory()->create(['tmdb_id' => 655]);
+
+        $tmdb = $this->mock(TmdbApiService::class);
+        $tmdb->shouldReceive('getKeywords')->andReturn(['keywords' => [
+            ['id' => 1, 'name' => '勇敢的心'],
+            ['id' => 2, 'name' => '용기'],
+            ['id' => 3, 'name' => 'heist'],
+            ['id' => 4, 'name' => '!!!'],
+        ]]);
+        $tmdb->shouldReceive('getWatchProviders')->andReturn(['results' => []]);
+
+        (new EnrichTitleJob($title))->handle();
+
+        $this->assertEqualsCanonicalizing(
+            ['yong-gan-de-xin' => '勇敢的心', 'yonggi' => '용기', 'heist' => 'heist'],
+            $title->keywords()->pluck('name', 'slug')->all(),
+        );
+        $this->get('/tags')->assertOk();
+        $this->get(Keyword::firstWhere('name', '勇敢的心')->url)->assertOk();
+    }
 }
