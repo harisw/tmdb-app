@@ -71,12 +71,14 @@ class Keyword extends Model
     }
 
     /**
-     * @return Attribute<string, never>
+     * @return Attribute<string|null, never>
      */
     protected function url(): Attribute
     {
         return Attribute::make(
-            get: fn (mixed $value, array $attributes) => route('titles-by-keyword', ['keyword' => $attributes['slug']], absolute: false),
+            get: fn (mixed $value, array $attributes): ?string => filled($attributes['slug'] ?? null)
+                ? route('titles-by-keyword', ['keyword' => $attributes['slug']], absolute: false)
+                : null,
         );
     }
 
