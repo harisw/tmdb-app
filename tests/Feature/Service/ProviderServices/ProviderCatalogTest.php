@@ -126,6 +126,17 @@ class ProviderCatalogTest extends TestCase
         $this->assertNotSame(ProviderCatalog::normalizeName('AMC'), ProviderCatalog::normalizeName('AMC+'));
     }
 
+    public function test_keeps_providers_with_different_non_latin_names_apart(): void
+    {
+        $catalog = new ProviderCatalog;
+
+        $ids = collect(['勇敢的心', '용기', '東映 TV', 'TV', '!!!', '???'])
+            ->map(fn (string $name, int $index) => $catalog->findOrCreateTmdbProvider($this->tmdbProvider(900 + $index, $name)));
+
+        $this->assertCount(6, $ids->unique());
+        $this->assertSame($ids[0], $catalog->findOrCreateTmdbProvider($this->tmdbProvider(950, ' 勇敢的心 ')));
+    }
+
     public function test_gives_a_provider_whose_name_has_no_letters_a_slug_from_its_tmdb_id(): void
     {
         $providerId = (new ProviderCatalog)->findOrCreateTmdbProvider($this->tmdbProvider(901, '!!!'));

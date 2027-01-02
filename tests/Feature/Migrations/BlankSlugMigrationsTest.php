@@ -52,7 +52,21 @@ class BlankSlugMigrationsTest extends TestCase
         Keyword::factory()->create(['slug' => '']);
     }
 
-    public function test_existing_blank_rows_survive_the_check_and_are_then_deleted_with_their_links(): void
+    public function test_the_cleanup_runs_before_the_checks_are_added(): void
+    {
+        $this->assertSame(
+            ['delete_rows_with_blank_slugs', 'add_slug_not_blank_checks'],
+            DB::table('migrations')
+                ->whereLike('migration', '%_blank%')
+                ->orWhereLike('migration', '%_slug_not_blank_checks')
+                ->orderBy('id')
+                ->pluck('migration')
+                ->map(fn (string $migration) => substr($migration, 18))
+                ->all(),
+        );
+    }
+
+    public function test_blank_rows_are_deleted_with_their_links_before_the_checks_apply(): void
     {
         $checks = $this->migration('add_slug_not_blank_checks');
         $checks->down();
@@ -62,10 +76,8 @@ class BlankSlugMigrationsTest extends TestCase
         $title->keywords()->attach([$heist->id, Keyword::factory()->create(['slug' => ''])->id]);
         $title->companies()->attach(ProductionCompany::factory()->create(['slug' => '']));
 
-        $checks->up();
-        $this->assertDatabaseHas('keywords', ['slug' => '']);
-
         $this->migration('delete_rows_with_blank_slugs')->up();
+        $checks->up();
 
         $this->assertSame(['heist'], Keyword::pluck('slug')->all());
         $this->assertSame([$heist->id], $title->keywords()->pluck('keywords.id')->all());

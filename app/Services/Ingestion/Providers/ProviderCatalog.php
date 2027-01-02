@@ -37,12 +37,12 @@ class ProviderCatalog
     public static function normalizeName(string $name): string
     {
         return Str::of($name)
-            ->ascii()
+            ->transliterate()
             ->lower()
             ->replace('+', ' plus ')
             ->replaceMatches('/[^a-z0-9]+/', ' ')
             ->squish()
-            ->value();
+            ->value() ?: Str::lower(trim($name));
     }
 
     public function providerId(ProviderSource $source, ?string $externalId): ?int
