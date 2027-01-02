@@ -201,4 +201,15 @@ class ProviderCatalogImporterTest extends TestCase
         $this->assertDatabaseCount('provider_aliases', 2);
         $this->assertDatabaseCount('country_providers', 1);
     }
+
+    public function test_slugs_names_that_are_not_latin_or_have_no_letters(): void
+    {
+        $this->importer()->import(collect([
+            $this->record(900, '勇敢的心'),
+            $this->record(901, '!!!'),
+        ]));
+
+        $this->assertSame('yong-gan-de-xin', $this->providerWithTmdbId(900)->slug);
+        $this->assertSame('provider-901', $this->providerWithTmdbId(901)->slug);
+    }
 }

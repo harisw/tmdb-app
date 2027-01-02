@@ -19,6 +19,7 @@ class ProcessKeywords
 
         $keywordIds = TmdbKeywordData::collect($this->prepareKeywords($keywords))
             ->toBase()
+            ->filter(fn (TmdbKeywordData $kw) => $kw->slug !== '')
             ->map(fn (TmdbKeywordData $kw) => Keyword::firstOrCreate(
                 ['slug' => $kw->slug],
                 [
